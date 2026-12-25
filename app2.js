@@ -1,4 +1,4 @@
-const SURUM='v146';
+const SURUM='v147';
 let ARAYUZ={};const cvr=s=>ARAYUZ[s]||s;let DIL='tr';try{DIL=localStorage.getItem('dil')||'tr';}catch(e){}const ham=async(u)=>{const k='g_'+SURUM+'_'+u;const c=localStorage.getItem(k);if(c)return JSON.parse(c);const r=await fetch(u);if(!r.ok)throw 0;const d=await r.json();try{localStorage.setItem(k,JSON.stringify(d));}catch(e){}return d;};const getir=async(u)=>{if(DIL!=='tr'){try{return await ham(DIL+'/'+u);}catch(e){}}return ham(u);};
 const tr=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c').replace(/ä/g,'a').replace(/ň/g,'n').replace(/ý/g,'y').replace(/ž/g,'z');
 const kok=document.getElementById('kok');
@@ -146,6 +146,7 @@ function anaEkran(){
   const zy=ekle(ornek,'button',cvr('Zaman yolculuğu'),'konu');zy.onclick=()=>{const m={kim:'b',metin:'',zaman:true};gecmis.push(m);balonuCiz(m);window.scrollTo(0,document.body.scrollHeight);};
   const hk=ekle(ornek,'button','Haker rejimi','konu');hk.onclick=()=>{location.href='haker.html';};
   const yk=ekle(ornek,'button','Ýüklemeler','konu');yk.onclick=()=>{location.href='gurnama.html';};
+  const hq=ekle(ornek,'button',cvr('Hakkında'),'konu');hq.onclick=()=>{location.href='hakkinda.html';};
   const akis=ekle(kok,'div','');
   function balonuCiz(m){
     if(m.kim==='u'){ekle(akis,'div',m.metin,'msg-u');return;}
