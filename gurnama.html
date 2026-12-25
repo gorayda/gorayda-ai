@@ -1,0 +1,20 @@
+<!doctype html><html lang="tk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda AI | Ýükleýiji</title>
+<style>body{background:#000;color:#eee;font:16px/1.6 sans-serif;margin:0 auto;max-width:640px;padding:16px}h1{color:#3d8bff;font-size:22px}
+a{color:#5aa2ff}button{background:#1e6bff;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;margin:0 6px 8px 0}
+pre{background:#0a0a0a;border:1px solid #1e6bff;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<a href="index2.html">Gorayda AI</a><br><br><button id="tm">Türkmençe</button><button id="tr">Türkçe</button><div id="s"></div>
+<script>
+var app=new URL('yukle/app.py',location.href).href;
+var c=['termux-setup-storage','pkg upgrade -y -o Dpkg::Options::=--force-confold && pkg install -y python aria2 ffmpeg nodejs termux-api && pip install -U "yt-dlp[default]" && mkdir -p ~/yukle && curl -fsSL '+app+' -o ~/yukle/app.py && python ~/yukle/app.py','python ~/yukle/app.py'];
+var T={tm:['Ýükleýijini gurna','Android we Termux gerek (F-Droid ýa-da GitHub nusgasy). iPhone-da işlemeýär.','1. Muny Termux-a goýuň we rugsat beriň:','2. Soň muny goýuň (internet köp sarp bolup biler):','Indiki gezek işletmek üçin:','Brauzerde aç','Göçür','Diňe ýüklemäge hakyňyz bar bolan zatlary ýükläň. Torrent IP salgyňyzy beýlekilere görkezýär.'],
+tr:['Yükleyiciyi kur','Android ve Termux gerekir (F-Droid ya da GitHub sürümü). iPhone’da çalışmaz.','1. Bunu Termux’a yapıştırın ve izin verin:','2. Sonra bunu yapıştırın (epey internet harcayabilir):','Sonraki açılışlarda:','Tarayıcıda aç','Kopyala','Yalnızca indirmeye hakkınız olanları indirin. Torrent IP adresinizi başkalarına gösterir.']};
+function ciz(d){var t=T[d],s=document.getElementById('s');s.textContent='';
+function e(tag,x){var n=document.createElement(tag);n.textContent=x;s.appendChild(n);return n}
+e('h1',t[0]);e('p',t[1]);
+[2,3,4].forEach(function(i,k){e('p',t[i]);e('pre',c[k]);var b=e('button',t[6]);b.onclick=function(){navigator.clipboard.writeText(c[k])}});
+var p=e('p',''),a=document.createElement('a');a.href='http://localhost:8083';a.textContent=t[5];p.appendChild(a);e('p',t[7]);
+try{localStorage.setItem('dil',d==='tm'?'tm':'tr')}catch(x){}}
+document.getElementById('tm').onclick=function(){ciz('tm')};document.getElementById('tr').onclick=function(){ciz('tr')};
+var d='tm';try{if(localStorage.getItem('dil')==='tr')d='tr'}catch(x){}ciz(d);
+</script></html>

@@ -1,0 +1,3 @@
+[
+{"tur":"kod","baslik":"Sütun toplamı","metin":"=TOPLA(A1:A10)\n\nA1 ile A10 arasındaki sayıları toplar. Türkçe Excel'de TOPLA yazılır, İngilizce sürümde SUM.","etiket":["excel","formül","toplam","topla"]}
+]

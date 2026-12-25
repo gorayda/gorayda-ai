@@ -1,0 +1,55 @@
+<!doctype html><html lang="tk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gorayda Wargame</title>
+<style>body{background:#000;color:#0f6;font:15px/1.5 monospace;margin:0 auto;max-width:640px;padding:12px}a{color:#5aa2ff}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;height:62vh;overflow:auto;border:1px solid #063;padding:8px}input{width:100%;box-sizing:border-box;font:inherit;background:#001a0a;color:#0f6;border:1px solid #0f6;border-radius:6px;padding:10px}</style>
+<a href="blue.html">Yza</a><pre id="o"></pre><button id="lampa" style="font-size:22px;background:#001a0a;border:1px solid #fc0;border-radius:8px;padding:6px 14px;margin-bottom:6px">💡</button><input id="i" autocomplete="off" autocapitalize="off" placeholder="buýruk ýaz, soň Enter">
+<script>
+var L=[
+{t:'Faýly oka.',f:{'readme':'Parol: salam_hacker'},p:'salam_hacker'},
+{t:'Gizlin faýly tap. (ls -a)',f:{'.gizlin':'Parol: gorunmez42'},p:'gorunmez42'},
+{t:'Köp faýlyň birinde parol bar.',f:{'a.txt':'boş','b.txt':'ýene gözle','c.txt':'Parol: sabyrly7'},p:'sabyrly7'},
+{t:'Setirleriň arasynda «parol» sözüni gözle. (grep parol log.txt)',f:{'log.txt':'start ok\nuser guest\nerror 17\nparol: gozleg99\nstop'},p:'gozleg99'},
+{t:'Ýazgy base64 bilen ýazylan. (base64 -d sir)',f:{'sir':btoa('Parol: cozdum64')},p:'cozdum64'},
+{t:'Harplar 13 orun süýşürilen. (rot13 sir)',f:{'sir':'Cneby: fhcre_tbenlqn'},p:'super_gorayda'},
+{"t": "Ýazgy tersine ýazylan. (rev sir)", "f": {"sir": "isret_anýa :loraP"}, "p": "aýna_tersi"},
+{"t": "Onaltylyk kod. (hex sir)", "f": {"sir": "5061726f6c3a206f6e616c74793136"}, "p": "onalty16"},
+{"t": "Ikilik kod. (binar sir)", "f": {"sir": "01010000 01100001 01110010 01101111 01101100 00111010 00100000 01100010 01101001 01110100 01011111 01110101 01110011 01110011 01100001 01110011 01111001"}, "p": "bit_ussasy"},
+{"t": "Diňe bir gezek gaýtalanýan setiri tap. (uniq log.txt)", "f": {"log.txt": "ping\npong\nping\nParol: yeke_setir\npong\nping"}, "p": "yeke_setir"},
+{"t": "Süýşürme sany gizlin. 1-25 synap gör. (caesar SAN sir)", "f": {"sir": "Whyvs: zlghy_zfyf"}, "p": "sezar_syry"},
+{"t": "Iki gat şifr. Netije «cykys» faýlynda saklanýar.", "f": {"sir": "=EGZ5Fmcvd2XsFmbpZGI6w2byFGU"}, "p": "final_gorayda"},
+{"t": "Dört gat. Haýsy tertipde açmalydygyny özüň tap.", "f": {"sir": "3d34325a6d6832586e3547646664575a69464849366b6e596c353251"}, "p": "dort_gat_usta"},
+{"t": "XOR bilen gulplanan. Açar bir ýerde gizlin.", "f": {"sir": "3200151b004342190806330d0b0d141d0110", ".bellik": "YWNhcjogYmFndGx5"}, "p": "xor_tilsimi"},
+{"t": "Vigenere şifri. Diňe adminiň açary dogry.", "f": {"sir": "Saxzl: rgmoy_yqb", "log.txt": "user=guest acar=YWxtYQ==\nuser=test acar=a2l0YXA=\nuser=admin acar=ZGFnbGFy\nuser=bot acar=ZGVyeWE="}, "p": "admin_yzy"},
+{"t": "Ahyrky synag. Iki açar, üç gat.", "f": {"sir": "290a080b0040591e0b0018161d0a33030a1c180f07", ".a": "zydlyy", ".b": "01100001 01110011 01101101 01100001 01101110", "readme": "Ilki XOR, soň Vigenere. Açarlar gizlin faýllarda."}, "p": "gorayda_ussady"},
+{"t": "XOR, açar 4 harp we hiç ýerde ýok. Açyk tekstiň başyny bilýärsiň.", "f": {"sir": "3d040018015f52160e040004141f2d021e1113"}, "p": "acarsyz_usta"},
+{"t": "Vigenere, açar ýok. Kagyz-galam al.", "f": {"sir": "Vuihr: erzet_xtrud"}, "p": "kagyz_galam"},
+{"t": "Üç gat, açar 6 harp we ýok. Üns ber: her buýruk «cykys» faýlyny täzeleýär.", "f": {"sir": "NjFhMzExODA2MGEzZDE0MzMwMjBmMGQwNDQ1NjYxNjBjMTQwNDM="}, "p": "hakyky_haker"}];
+var H=["cat readme: cat faýlyň içini görkezýär.", "ls -a nokat bilen başlaýan gizlin faýllary görkezýär, soň cat .gizlin", "Faýllary ýeke-ýeke cat bilen oka.", "grep sözli setiri tapýar: grep parol log.txt", "base64 gulp däl, diňe ýazuw görnüşi: base64 -d sir", "ROT13 harpy 13 orun süýşürýär: rot13 sir", "rev tekstiň tersini berýär: rev sir", "Her iki onaltylyk san bir harp: hex sir", "Her 8 bit bir bayt: binar sir", "uniq bir gezek duş gelýän setiri galdyrýar: uniq log.txt", "1-25 synap, «Parol» çykýan sany tap: caesar SAN sir", "Gatlary tersine aç: rev sir, soň base64 -d cykys", "Tersine: hex sir, rev cykys, base64 -d cykys, rot13 cykys", "base64 -d .bellik açary berýär, soň xor AÇAR sir", "vig parol sir ýazsaň, açaryň başy görünýär. log.txt-däki admin hem şoňa yşarat.", "rev .a we binar .b açarlary berýär. Ilki xor, soň vig AÇAR cykys.", "xor Paro sir açary görkezýär, soň xor AÇAR sir", "vig parol sir açaryň harplaryny berýär. Gaýtalanmany tap, soň vig AÇAR sir", "base64 -d sir, rev cykys, xor Parol: cykys açary berýär. Soň ilki iki ädimi gaýtala we xor AÇAR cykys"];
+var n=0;try{n=+localStorage.getItem('wg')||0}catch(e){}
+var o=document.getElementById('o'),I=document.getElementById('i');
+function y(t){o.textContent+=t+'\n';o.scrollTop=o.scrollHeight}
+function g(){if(n>=L.length)return y('\nGutlaýarys! Ähli derejeler geçildi. Täzeden: reset');y('\n== Dereje '+(n+1)+' / '+L.length+' ==\n'+L[n].t+'\nBuýruklar: komek, ls, cat, grep, base64 -d, rot13, rev, hex, binar, uniq, caesar, xor ACAR FAÝL, vig ACAR FAÝL. Parol tapsaň: parol SÖZ')}
+function run(s){var a=s.trim().split(/\s+/),c=a[0],l=L[n];y('$ '+s);
+if(c=='reset'){n=0;save();return g()}if(!l)return;
+if(c=='komek')return y(H[n]);if(c=='help')return g();
+if(c=='ls')return y(Object.keys(l.f).filter(function(k){return a[1]=='-a'||k[0]!='.'}).join('  ')||'(boş ýaly)');
+if(c=='parol'){if(a[1]===l.p){n++;save();y('Dogry!');return g()}return y('Nädogry parol.')}
+var name=a[a.length-1];if(!Object.prototype.hasOwnProperty.call(l.f,name))return y('Faýl ýa-da buýruk tapylmady.');var t=l.f[name];
+if(c=='cat')return y(t);
+if(c=='grep'&&a.length>2)return y(t.split('\n').filter(function(r){return r.indexOf(a[1])>=0}).join('\n'));
+if(c=='base64'&&a[1]=='-d'){try{return out(atob(t))}catch(e){return y('Bu base64 däl.')}}
+if(c=='rot13')return out(t.replace(/[a-z]/gi,function(h){var z=h<='Z'?65:97;return String.fromCharCode((h.charCodeAt(0)-z+13)%26+z)}));
+if(c=='rev')return out(Array.from(t).reverse().join(''));
+if(c=='hex')return out((t.match(/../g)||[]).map(function(v){return String.fromCharCode(parseInt(v,16))}).join(''));
+if(c=='binar')return out(t.split(' ').map(function(v){return String.fromCharCode(parseInt(v,2))}).join(''));
+if(c=='uniq'){var r=t.split('\n');return y(r.filter(function(v){return r.indexOf(v)==r.lastIndexOf(v)}).join('\n'))}
+if(c=='caesar'&&a.length>2){var k=((parseInt(a[1],10)||0)%26+26)%26;return out(t.replace(/[a-z]/gi,function(q){var z=q<='Z'?65:97;return String.fromCharCode((q.charCodeAt(0)-z+k)%26+z)}))}
+if(c=='xor'&&a.length>2)return out((t.match(/../g)||[]).map(function(v,i){return String.fromCharCode(parseInt(v,16)^a[1].charCodeAt(i%a[1].length))}).join(''));
+if(c=='vig'&&a.length>2){var key=a[1].toLowerCase().replace(/[^a-z]/g,''),j=0;if(!key)return y('Açar diňe harp bolmaly.');return out(t.replace(/[a-z]/gi,function(q){var z=q<='Z'?65:97,s=key.charCodeAt(j++%key.length)-97;return String.fromCharCode((q.charCodeAt(0)-z-s+26)%26+z)}))}
+y('Bu buýruk ýok. help ýaz.')}
+function out(v){L[n].f.cykys=v;y(v)}
+function save(){try{localStorage.setItem('wg',n)}catch(e){}}
+var Y=["Faýlyň içine seret.", "Käbir faýllar gizlenýär.", "Hemme faýly barla.", "Bir sözi gözle.", "Soňundaky = ýa-da garyşyk harplar nämä meňzeýär?", "Harplar süýşürilen.", "Sag tarapdan oka.", "Diňe 0-9 we a-f bar.", "Diňe 0 we 1 bar.", "Gaýtalanmaýany gerek.", "Sezaryň şifri, sany synap gör.", "Iň daşky gat tersine ýazylan.", "Iň daşky gat onaltylyk.", "Açar gizlin faýlda.", "Adminiň açaryny tap.", "Iki açar, iki gizlin faýl.", "Açyk tekst «Paro» bilen başlaýar.", "«parol» sözüni açar ýerine synap gör.", "Daşky gatlary açyp, soň «Parol:» bilen açary çykar."],ly=-1;
+document.getElementById('lampa').onclick=function(){if(n>=L.length)return;if(ly!==n){ly=n;y('💡 '+Y[n])}else y('💡💡 '+H[n])};
+I.onkeydown=function(e){if(e.key=='Enter'&&I.value.trim()){run(I.value);I.value=''}};
+g();
+</script></html>

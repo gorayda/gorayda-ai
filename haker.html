@@ -1,0 +1,19 @@
+<!doctype html><html lang="tk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Haker rejimi</title>
+<style>body{margin:0;background:#000;color:#0f6;font:15px monospace}canvas{position:fixed;inset:0;opacity:.45}main{position:relative;padding:12px}
+button,input,a{font:inherit;background:#001a0a;color:#0f6;border:1px solid #0f6;border-radius:6px;padding:9px;margin:0 4px 6px 0;text-decoration:none}
+input{width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#000c;border:1px solid #063;padding:8px;height:42vh;overflow:auto}</style>
+<canvas id="c"></canvas><main><a href="blue.html">Blue Team</a><a href="index2.html">Çyk</a><button id="k">Kod ýaz (basyp dur)</button><button id="h">"Döwmek" oýny</button>
+<input id="i" placeholder="söz ýaz..."><br><br><button id="s">Şifrle</button><button id="b">Ikilik kod</button><pre id="o">> taýýar_</pre></main>
+<script>
+var c=document.getElementById('c'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,d=Array(Math.ceil(W/14)).fill(0),o=document.getElementById('o');
+setInterval(function(){x.fillStyle='rgba(0,0,0,.08)';x.fillRect(0,0,W,H);x.fillStyle='#0f6';x.font='14px monospace';
+d.forEach(function(y,i){x.fillText('01ABCDEF#$%'[Math.random()*11|0],i*14,y);d[i]=y>H&&Math.random()>.97?0:y+14})},60);
+function yaz(t){o.textContent=(o.textContent+t).slice(-3000);o.scrollTop=o.scrollHeight}
+var K='import socket\nfor node in matrix:\n    signal = decode(node, key=0x7F)\n    if signal.ok: print("> bağlanyşyk guruldy")\n',p=0,T;
+function bas(){yaz(K.substr(p%K.length,4));p+=4}
+var k=document.getElementById('k');k.onpointerdown=function(){bas();T=setInterval(bas,50)};k.onpointerup=k.onpointerleave=k.onpointercancel=function(){clearInterval(T)};
+document.getElementById('h').onclick=function(){['\n> OÝUN: hyýaly serwer','> port gözlenýär...','> parol saýlanýar ****','> goranyş geçildi 99%','> RUGSAT BERILDI (bu diňe oýun)'].forEach(function(s,i){setTimeout(function(){yaz(s+'\n')},i*700)})};
+var v=function(){return document.getElementById('i').value};
+document.getElementById('s').onclick=function(){yaz('\n> '+v().replace(/[a-z]/gi,function(a){var z=a<='Z'?65:97;return String.fromCharCode((a.charCodeAt(0)-z+13)%26+z)})+'\n')};
+document.getElementById('b').onclick=function(){yaz('\n> '+Array.from(new TextEncoder().encode(v())).map(function(n){return n.toString(2).padStart(8,'0')}).join(' ')+'\n')};
+</script></html>

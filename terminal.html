@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda Terminal</title>
+<style>
+body{margin:0;padding:12px 12px 90px;max-width:600px;margin:auto;background:#000;color:#e8f0ff;font-family:ui-monospace,Menlo,Consolas,"Roboto Mono",monospace;font-size:14px;line-height:1.5}
+h1{font-size:20px;margin:6px 0 10px;color:#5aa2ff}
+#cik div{white-space:pre-wrap;word-break:break-word;margin:2px 0}
+.k{color:#5aa2ff}.h{color:#ff6b6b}.b{color:#1e6bff;font-weight:bold}
+pre.kodk{white-space:pre-wrap;word-break:break-word;background:#04122b;border:1px solid #1e6bff;border-radius:8px;padding:10px;margin:6px 0;max-height:320px;overflow:auto;font-size:13px}
+button{padding:8px 14px;font-size:14px;border:1px solid #1e6bff;border-radius:6px;background:#0a2a66;color:#fff;cursor:pointer;margin:2px 0}
+#f{position:fixed;bottom:0;left:0;right:0;max-width:600px;margin:auto;box-sizing:border-box;display:flex;gap:6px;align-items:center;padding:8px;background:#000;border-top:1px solid #1e6bff}
+#ps{color:#1e6bff;font-weight:bold;white-space:nowrap}
+#gir{flex:1;min-width:0;padding:10px;font-size:16px;font-family:inherit;border-radius:8px;border:2px solid #1e6bff;background:#0a0a0a;color:#fff;outline:none}
+</style></head><body>
+<h1>Gorayda Terminal <a href="index2.html" style="font-size:14px;color:#5aa2ff;margin-left:10px">&larr; Geri</a></h1>
+<div id="cik"></div>
+<form id="f" autocomplete="off"><span id="ps"></span><input id="gir" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="send"><button type="submit">Enter</button></form>
+<script>
+var kok=Object.create(null);
+var dn=Object.create(null);dn['merhaba.txt']='Merhaba, bu sahte bir klasordur.';
+var ev=Object.create(null);ev['deneme']=dn;kok['home']=ev;
+var arama=[],cwd=['home','deneme'],son=0,kayit=[];
+var cik=document.getElementById('cik'),gir=document.getElementById('gir'),ps=document.getElementById('ps');
+function yaz(t,s){var d=document.createElement('div');if(s)d.className=s;d.textContent=t;cik.appendChild(d);}
+function ham(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
+function dugum(p){var n=kok;for(var i=0;i<p.length;i++){if(typeof n!=='object'||!ham(n,p[i]))return undefined;n=n[p[i]];}return n;}
+function yol(s){var b=s.charAt(0)==='/'?[]:cwd.slice();s.split('/').forEach(function(x){if(x===''||x==='.')return;if(x==='..')b.pop();else b.push(x);});return b;}
+function istem(){ps.textContent='/'+cwd.join('/')+' $';}
+function n(s){s=String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+return s.replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/w/g,'v').replace(/x/g,'ks').replace(/q/g,'k');}
+function hata(m){yaz(m,'h');son=1;}
+function listele(ix){ix.forEach(function(i){yaz((i+1)+'  '+kayit[i].baslik);});yaz('Acmak icin: kod <numara>','k');}
+function goster(i){var r=kayit[i];yaz(r.baslik,'b');var p=document.createElement('pre');p.className='kodk';p.textContent=r.metin;cik.appendChild(p);
+var d=document.createElement('button');d.textContent='Kopyala';d.onclick=function(){
+function ok(){d.textContent='Kopyalandi';}
+if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(r.metin).then(ok,function(){eski();});}else{eski();}
+function eski(){var t=document.createElement('textarea');t.value=r.metin;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){d.textContent='Kopyalanamadi';}document.body.removeChild(t);}
+};cik.appendChild(d);}
+function kodKomut(a){
+if(!kayit.length){hata('kod.json yuklenmedi. Sayfayi localhost uzerinden acin.');return;}
+if(!a.length){yaz('Hazir kodlar ve site adimlari:','k');listele(kayit.map(function(_,i){return i;}));return;}
+if(a.length===1&&/^\d+$/.test(a[0])){var i=parseInt(a[0],10)-1;if(i<0||i>=kayit.length){hata('Boyle numara yok.');return;}goster(i);return;}
+var q=a.map(n).filter(Boolean),tam=[],kis=[];
+kayit.forEach(function(r,i){var h=arama[i]||n(r.baslik+' '+(r.etiket||[]).join(' '));var s=0;q.forEach(function(w){if(h.indexOf(w)>=0)s++;});
+if(s===q.length)tam.push(i);else if(s>0)kis.push({i:i,s:s});});
+kis.sort(function(x,y){return y.s-x.s;});
+var sonuc=tam.length?tam:kis.map(function(x){return x.i;});
+if(!sonuc.length){hata('Hazir kod bulunamadi. Deneyin: kod yilan, kod site, kod sayac');return;}
+if(sonuc.length===1){goster(sonuc[0]);return;}
+yaz(sonuc.length+' kayit bulundu:','k');listele(sonuc);}
+function komut(sat){
+var t=sat.trim().split(/\s+/);if(!t[0])return;
+var c=t[0],a=t.slice(1),once=son;son=0;
+if(c==='yardim'||c==='help'){
+yaz('pwd, ls, cd, mkdir, touch, echo, cat, clear, date, whoami, echo $?');
+yaz('kod              : hazir kodlarin listesi');
+yaz('kod yilan        : arama (yilan, site, sayac, sifre...)');
+yaz('kod 5            : numarayla ac, Kopyala ile al');
+}else if(c==='pwd'){yaz('/'+cwd.join('/'));
+}else if(c==='ls'){var d=dugum(a.length?yol(a[0]):cwd);
+if(d===undefined)hata('ls: No such file or directory');
+else if(typeof d==='string')yaz(a[0]);
+else yaz(Object.keys(d).map(function(k){return typeof d[k]==='object'?k+'/':k;}).join('  '));
+}else if(c==='cd'){var p=a.length?yol(a[0]):['home','deneme'];var d2=dugum(p);
+if(d2===undefined)hata('cd: No such file or directory');else if(typeof d2==='string')hata('cd: Not a directory');else{cwd=p;istem();}
+}else if(c==='mkdir'||c==='touch'){
+if(!a.length){hata(c+': missing operand');}else a.forEach(function(x){var p=yol(x),ad=p.pop(),par=dugum(p);
+if(!ad||typeof par!=='object')hata(c+': No such file or directory');
+else if(ham(par,ad)){if(c==='mkdir')hata('mkdir: File exists');}
+else par[ad]=(c==='mkdir')?Object.create(null):'';});
+}else if(c==='echo'){
+if(a.length===1&&a[0]==='$?'){yaz(String(once));}
+else{var i=a.indexOf('>>');var ek=true;if(i<0){i=a.indexOf('>');ek=false;}
+var m=(i<0?a:a.slice(0,i)).join(' ').replace(/^(["'])(.*)\1$/,'$2');
+if(i<0)yaz(m);
+else if(!a[i+1])hata('syntax error near unexpected token newline');
+else{var p3=yol(a[i+1]),ad3=p3.pop(),par3=dugum(p3);
+if(!ad3||typeof par3!=='object')hata('No such file or directory');
+else if(ham(par3,ad3)&&typeof par3[ad3]==='object')hata('Is a directory');
+else{var cur=ham(par3,ad3)?par3[ad3]:'';par3[ad3]=(ek&&cur!=='')?cur+'\n'+m:m;}}}
+}else if(c==='cat'){
+if(!a.length)hata('cat: missing file');else a.forEach(function(x){var d4=dugum(yol(x));
+if(d4===undefined)hata('cat: '+x+': No such file or directory');
+else if(typeof d4==='object')hata('cat: '+x+': Is a directory');else if(d4!=='')yaz(d4);});
+}else if(c==='clear'){cik.innerHTML='';
+}else if(c==='date'){yaz(new Date().toString());
+}else if(c==='whoami'){yaz('user');
+}else if(/^\d+$/.test(c)&&!a.length){kodKomut([c]);
+}else if(c==='kod'){kodKomut(a);
+}else{hata(c+': command not found. Hazir kod icin: kod <sozcuk>');}
+}
+document.getElementById('f').addEventListener('submit',function(e){e.preventDefault();var s=gir.value;
+yaz(ps.textContent+' '+s,'k');gir.value='';komut(s);window.scrollTo(0,document.body.scrollHeight);gir.focus();});
+istem();
+yaz('Gorayda Terminal. Sahte klasor, gercek dosyalara dokunmaz. Yardim icin: yardim','k');
+/*termara*/
+var dilv='tr';try{dilv=localStorage.getItem('dil')||'tr';}catch(e){}
+function oku(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){return d.filter(function(r){return r&&typeof r.metin==='string'&&typeof r.baslik==='string';});}).catch(function(){return null;});}
+Promise.all([oku('kod.json'),oku('tm/kod.json')]).then(function(s){
+var tr=s[0],tm=s[1];var ana=(dilv==='tm'&&tm)?tm:(tr||tm);
+if(!ana){yaz('kod.json yuklenemedi. Sayfayi localhost:8082 uzerinden acin.','h');return;}
+kayit=ana;
+arama=ana.map(function(r,i){var x=n(r.baslik+' '+(r.etiket||[]).join(' '));
+[tr,tm].forEach(function(l){if(l&&l.length===ana.length&&l[i])x+=' '+n(l[i].baslik+' '+(l[i].etiket||[]).join(' '));});return x;});
+yaz(kayit.length+' hazir kod yuklendi. Deneyin: kod yilan','k');});
+</script></body></html>

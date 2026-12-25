@@ -1,0 +1,14 @@
+[
+{"k":["hobi öner","bana hobi öner","hangi hobiyi seçeyim","hobi seçimi"],"c":"Hobi seçimi için Hobi konusundaki adımları ve hazır prompt'ları kullanabilirsiniz. Konuyu aşağıda açtım."},
+{"k":["sıkılıyorum","boş zamanım var","boş zamanda ne yapayım","evde ne yapabilirim"],"c":"Boş zamanı değerlendirmek için Hobi konusuna bakabilirsiniz. Adımlar ve hazır prompt'lar aşağıda."},
+{"k":["yeni bir şey öğrenmek","yeni beceri","yeni uğraş","el becerisi"],"c":"Yeni bir beceri seçmek için Hobi konusundaki adımları inceleyebilirsiniz."},
+{"k":["hobi için bütçe","ucuz hobi","az parayla hobi"],"c":"Düşük bütçeli hobi planı için Hobi konusundaki adımlara bakın. Fiyatlar değişebilir, güncel ücreti satıcıdan öğrenin."},
+{"k":["hobiye nasıl başlanır","hobi başlangıç","sıfırdan başlamak"],"c":"Sıfırdan başlamak için Hobi konusundaki adımları sırayla izleyebilirsiniz."},
+{"k":["hobiden sıkıldım","hobi bırakıyorum","hobi motivasyon"],"c":"Motivasyon düştüğünde Hobi konusundaki adımlara ve hazır prompt'lara bakabilirsiniz."},
+{"k":["araba almak","araç almak","ikinci el araba","otomobil alırken"],"c":"Otomobil konusunu aşağıda açtım. İkinci el araçta dolandırıcılığa karşı korunma adımına bakın; araç kontrolü için yetkili kuruluşa başvurun."},
+{"k":["araba bakımı","periyodik bakım","yağ değişimi","araç bakımı"],"c":"Bakım zamanı ve kapsamı için aracın kullanım kılavuzuna ve yetkili servise başvurun. Hazırlık adımları aşağıda."},
+{"k":["araba arızası","araç ses yapıyor","arıza lambası"],"c":"Arıza için tanı koyamam. Güvenliği etkileyen bir durum varsa aracı kullanmayın ve servise başvurun."},
+{"k":["otomobil sigortası","kasko","trafik sigortası"],"c":"Sigorta koşulları ve ücretleri için sigorta şirketine ya da resmi kaynağa başvurun."},
+{"k":["lastik seçimi","yazlık lastik","kışlık lastik"],"c":"Lastik seçimi ve değişimi için yetkili servise ya da uzmana danışın. Otomobil konusu aşağıda."},
+{"k":["araba satmak","araç satışı","aracımı satacağım"],"c":"Araç satışında dolandırıcılığa karşı korunma adımlarına bakın. Resmi devir işlemleri için ilgili kuruma başvurun."}
+]

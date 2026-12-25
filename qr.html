@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR Okuyucu</title>
+<style>
+body{background:#000;color:#fff;font:18px sans-serif;margin:16px}
+button,label{display:block;box-sizing:border-box;width:100%;margin:10px 0;padding:14px;background:#1e6bff;color:#fff;border:0;border-radius:10px;font:inherit;text-align:center}
+video{width:100%}#s{word-break:break-all;white-space:pre-wrap}a{color:#3d8bff}
+</style></head><body>
+<h2>QR Okuyucu</h2>
+<button id="kam">Kamerayla oku</button>
+<label>Görsel seç<input id="res" type="file" accept="image/*" hidden></label>
+<video id="v" playsinline muted hidden></video>
+<p id="s"></p><div id="d"></div>
+<script>
+const $ = id => document.getElementById(id);
+const okuyucu = 'BarcodeDetector' in window ? new BarcodeDetector({formats:['qr_code']}) : null;
+let akis = null, aciliyor = false;
+function yaz(t){ $('s').textContent = t; $('d').textContent = ''; }
+function kapat(){
+  if (akis) akis.getTracks().forEach(t => t.stop());
+  akis = null; $('v').hidden = true; $('kam').textContent = 'Kamerayla oku';
+}
+function wifi(m){
+  const a = {};
+  for (const x of m.slice(5).matchAll(/(\w):((?:\\.|[^;])*);/g)) a[x[1]] = x[2].replace(/\\(.)/g, '$1');
+  yaz('Wi-Fi ağı: ' + (a.S || '?'));
+  if (!a.P) return;
+  const k = document.createElement('button');
+  k.textContent = 'Şifreyi kopyala';
+  k.onclick = () => navigator.clipboard.writeText(a.P).then(() => k.textContent = 'Kopyalandı');
+  $('d').append(k);
+}
+function sonuc(m){
+  if (/^WIFI:/i.test(m)) { wifi(m); return; }
+  yaz(m);
+  const k = document.createElement('button');
+  k.textContent = 'Kopyala';
+  k.onclick = () => navigator.clipboard.writeText(m).then(() => k.textContent = 'Kopyalandı');
+  $('d').append(k);
+  if (/^https?:\/\//i.test(m)) {
+    const a = document.createElement('a');
+    a.href = m; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = 'Bağlantıyı aç (adresi önce kontrol edin)';
+    $('d').append(a);
+  }
+}
+async function tara(){
+  if (!akis) return;
+  try {
+    const r = await okuyucu.detect($('v'));
+    if (akis && r.length) { kapat(); sonuc(r[0].rawValue); return; }
+  } catch (e) {}
+  setTimeout(tara, 300);
+}
+$('kam').onclick = async () => {
+  if (akis) { kapat(); return; }
+  if (aciliyor) return;
+  aciliyor = true; yaz('');
+  try {
+    akis = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    $('v').srcObject = akis; $('v').hidden = false;
+    await $('v').play();
+    $('kam').textContent = 'Kamerayı kapat';
+    tara();
+  } catch (e) { kapat(); yaz(e.name === 'NotAllowedError' ? 'Kamera izni kapalı. Adresin solundaki simge > İzinler > Kamera > İzin ver, sonra sayfayı yenileyin.' : 'Kamera açılamadı: ' + e.name); }
+  aciliyor = false;
+};
+$('res').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  kapat(); yaz('Okunuyor...');
+  try {
+    const r = await okuyucu.detect(await createImageBitmap(f));
+    r.length ? sonuc(r[0].rawValue) : yaz('QR kod bulunamadı.');
+  } catch (x) { yaz('Görsel okunamadı: ' + x.name); }
+  e.target.value = '';
+};
+if (!okuyucu) { yaz('Bu tarayıcı QR okumayı desteklemiyor.'); $('kam').disabled = $('res').disabled = true; }
+</script></body></html>
