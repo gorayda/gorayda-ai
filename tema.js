@@ -41,3 +41,5 @@ if(bat)s[1].textContent='%'+Math.round(bat.level*100)+(bat.charging?'+':'');
 s[2].textContent=navigator.onLine?((navigator.connection&&navigator.connection.effectiveType)||'var').toUpperCase():'YOK';}
 t();setInterval(t,1000);
 })();
+
+(function(){const m=location.hash.match(/^#t(\d)$/);if(m)setTimeout(()=>{const h=document.querySelectorAll('h3')[+m[1]];if(h)h.scrollIntoView();},300);})();
