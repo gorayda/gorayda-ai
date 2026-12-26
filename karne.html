@@ -29,3 +29,22 @@ try{localStorage.setItem('karne',JSON.stringify([{t:new Date().toLocaleString('t
 $('s').onclick=()=>{try{localStorage.removeItem('karne');}catch(e){}goster();};goster();
 </script>
 <script src="tema.js"></script>
+<script id="gr-siz">
+(function(){
+const b=document.createElement('button'),o=document.createElement('pre'),n=document.createElement('p');
+b.textContent=L('Sızıntı kontrolü (IPv6 / DNS)','Syzma barlagy (IPv6 / DNS)');
+n.textContent=L('Cloudflare ve ip-api.com servislerine istek atar; IP ve DNS sunucunuz onlara görünür.','Cloudflare we ip-api.com hyzmatlaryna haýyş iberýär; IP we DNS serweriňiz olara görünýär.');
+$('s').before(b,n,o);
+async function getir(u){const c=new AbortController(),z=setTimeout(()=>c.abort(),10000);try{const r=await fetch(u,{cache:'no-store',signal:c.signal});if(!r.ok)throw 0;return await r.text();}finally{clearTimeout(z);}}
+const iz=async h=>{const t=await getir('https://'+h+'/cdn-cgi/trace'),v=k=>(t.match(new RegExp('^'+k+'=(.*)$','m'))||[])[1]||'?';return {ip:v('ip'),loc:v('loc')};};
+b.onclick=async()=>{b.disabled=true;o.textContent='...';let r='',v4=null;
+try{v4=await iz('1.1.1.1');r+='IPv4: '+v4.ip+' ('+v4.loc+')\n';}catch(e){r+='IPv4: '+L('alınamadı','alyp bolmady')+'\n';}
+try{const v6=await iz('[2606:4700:4700::1111]');r+='IPv6: '+v6.ip+' ('+v6.loc+')\n';if(v4&&v4.loc!==v6.loc)r+=L('⚠ IPv4 ve IPv6 farklı ülkede: sızıntı olabilir.\n','⚠ IPv4 we IPv6 başga ýurtda: syzma bolmagy mümkin.\n');}
+catch(e){r+='IPv6: '+L('görünmüyor','görünmeýär')+'\n';}
+const dns=new Set();
+for(let i=0;i<4;i++){const ad=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+try{const j=JSON.parse(await getir('https://'+ad+'.edns.ip-api.com/json'));if(j.dns)dns.add(j.dns.ip+'  '+j.dns.geo);}catch(e){}}
+r+='\nDNS:\n'+(dns.size?[...dns].join('\n')+'\n\n'+L('VPN açıkken burada kendi internet sağlayıcınız görünüyorsa DNS sızıntısı olabilir. Bu kesin hüküm değildir.','VPN açykka bu ýerde öz internet üpjün edijiňiz görünse, DNS syzmasy bolmagy mümkin. Bu takyk netije däl.'):L('alınamadı','alyp bolmady'));
+o.textContent=r;b.disabled=false;};
+})();
+</script>
