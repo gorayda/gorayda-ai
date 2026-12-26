@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda Baglanyşyk</title>
+<style>body{background:#000;color:#eee;font:16px sans-serif;margin:12px}input,select,button{width:100%;box-sizing:border-box;margin:4px 0;padding:10px;font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:8px}pre{white-space:pre-wrap;color:#6f9}a{color:#6af}</style>
+<a href="araclar.html" id="g"></a><h3 id="h"></h3><p id="n"></p>
+<input id="e"><select id="m"><option value="2">2 MB</option><option value="5">5 MB</option><option value="10">10 MB</option></select>
+<button id="b"></button><pre id="o"></pre><pre id="gc"></pre><button id="s"></button>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,$=i=>document.getElementById(i),U='https://speed.cloudflare.com/';
+$('g').textContent=L('← Geri','← Yza');$('h').textContent=L('Bağlantı karnesi','Baglanyşyk bahasy');
+$('n').textContent=L('Test Cloudflare sunucularını kullanır, IP adresiniz oraya görünür. Seçtiğiniz boyut kadar indirir, dörtte biri kadar yükler.','Barlag Cloudflare serwerlerini ulanýar, IP salgyňyz olara görünýär. Saýlan möçberiňizi ýükläp alýar, dörtden birini iberýär.');
+$('e').placeholder=L('Etiket (ör. ev, 1. deneme)','Bellik (meselem öý, 1-nji synag)');$('b').textContent=L('Testi başlat','Barlagy başla');$('s').textContent=L('Geçmişi sil','Taryhy poz');
+const oku=()=>{try{return JSON.parse(localStorage.getItem('karne'))||[];}catch(e){return [];}};
+const goster=()=>$('gc').textContent=oku().map(x=>x.t+'  '+x.e+'\n  '+x.p+'/10  ↓'+x.d+' ↑'+x.u+' Mbps  '+x.g+' ms  '+x.y).join('\n');
+async function al(u,o){const c=new AbortController(),z=setTimeout(()=>c.abort(),60000);try{const r=await fetch(u,Object.assign({cache:'no-store',signal:c.signal},o));if(!r.ok)throw 0;return await r.arrayBuffer();}finally{clearTimeout(z);}}
+$('b').onclick=async()=>{$('b').disabled=true;const o=$('o'),yaz=t=>o.textContent+=t+'\n';o.textContent='';
+try{let ip='?',ulke='?',nokta='?';
+try{const t=new TextDecoder().decode(await al('https://www.cloudflare.com/cdn-cgi/trace')),v=k=>(t.match(new RegExp('^'+k+'=(.*)$','m'))||[])[1]||'?';ip=v('ip');ulke=v('loc');nokta=v('colo');}catch(e){}
+yaz(L('Dış IP: ','Daşky IP: ')+ip+'\n'+L('Ülke: ','Ýurt: ')+ulke+'  ('+nokta+')');
+const g=[];let kayip=0;for(let i=0;i<10;i++){const t=performance.now();try{await al(U+'__down?bytes=0&x='+Math.random());g.push(performance.now()-t);}catch(e){kayip++;}}
+if(!g.length)throw 0;const ort=Math.round(g.reduce((a,b)=>a+b)/g.length),tit=Math.round(g.slice(1).reduce((a,x,i)=>a+Math.abs(x-g[i]),0)/Math.max(1,g.length-1));
+yaz(L('Gecikme: ','Gijä galma: ')+ort+' ms\n'+L('Titreme: ','Titreme: ')+tit+' ms\n'+L('Başarısız istek: ','Şowsuz haýyş: ')+kayip+'/10');
+const n=+$('m').value*1e6;let t=performance.now();const veri=await al(U+'__down?bytes='+n);const d=(veri.byteLength*8/1e6/((performance.now()-t)/1000)).toFixed(1);yaz('↓ '+d+' Mbps');
+t=performance.now();await al(U+'__up',{method:'POST',body:'0'.repeat(n/4)});const u=(n/4*8/1e6/((performance.now()-t)/1000)).toFixed(1);yaz('↑ '+u+' Mbps');
+const p=Math.max(0,Math.min(10,(+d>=10?4:+d>=4?3:+d>=1?2:1)+(+u>=3?2:+u>=1?1:0)+(ort<150?2:ort<400?1:0)+(tit<30?2:tit<100?1:0)-kayip));
+yaz('\n'+L('NOT: ','BAHA: ')+p+'/10');
+try{localStorage.setItem('karne',JSON.stringify([{t:new Date().toLocaleString('tr'),e:$('e').value,p,d,u,g:ort,y:ulke},...oku()].slice(0,10)));}catch(e){}goster();
+}catch(e){yaz(L('Test tamamlanamadı.','Barlag tamamlanmady.'));}$('b').disabled=false;};
+$('s').onclick=()=>{try{localStorage.removeItem('karne');}catch(e){}goster();};goster();
+</script>
+<script src="tema.js"></script>
