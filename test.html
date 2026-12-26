@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda test</title><body style="background:#000;color:#eee;font:16px monospace"><h3>Otomatik test</h3><div id="s"></div><iframe id="f" style="width:100%;height:300px;border:1px solid #2a6fdb"></iframe>
+<script>
+const bekle=ms=>new Promise(r=>setTimeout(r,ms)),f=document.getElementById('f');let d,hata=[],iyi=0,kotu=0;
+async function ac(u){hata=[];await new Promise(r=>{f.onload=r;f.src=u+'?t='+Date.now();});d=f.contentDocument;f.contentWindow.addEventListener('error',e=>hata.push(e.message));f.contentWindow.addEventListener('unhandledrejection',e=>hata.push(String(e.reason)));await bekle(1500);}
+const $=i=>d.getElementById(i),yaz=i=>$(i).textContent;
+function dosya(i){const t=new f.contentWindow.DataTransfer();t.items.add(new f.contentWindow.File([new Uint8Array([137,80,78,71,13,10,26,10])],'deneme.jpg'));$(i).files=t.files;$(i).dispatchEvent(new f.contentWindow.Event('change'));}
+async function dene(ad,fn){let ok=false,n='';try{ok=await fn();}catch(e){n=e.message;}if(hata.length){ok=false;n=hata[0];hata=[];}ok?iyi++:kotu++;const p=document.createElement('div');p.style.color=ok?'#6f9':'#f66';p.textContent=(ok?'TAMAM  ':'SORUN  ')+ad+(n?' - '+n:'');document.getElementById('s').appendChild(p);}
+(async()=>{
+await dene('Ana sayfa ve menu',async()=>{await ac('index.html');await bekle(2500);return !!$('gm')&&$('kok').textContent.length>50;});
+await ac('araclar.html');
+await dene('CRC',async()=>{$('ct').value='123456789';$('cb').click();await bekle(800);return yaz('co').includes('CBF43926')&&yaz('co').includes('091E01DE');});
+await dene('Cron',async()=>{$('crb').click();await bekle(500);return yaz('cro').includes('telefon');});
+await dene('CIDR',async()=>{$('ib').click();await bekle(300);return yaz('io').includes('192.168.1.0/24');});
+await dene('Link uyarisi',async()=>{$('ut').value='http://1.2.3.4/x';$('ub').click();await bekle(500);return !!$('kuo')&&yaz('kuo').includes('http://1.2.3.4');});
+await dene('Dosya turu',async()=>{dosya('mf');await bekle(800);return yaz('mo').includes('PNG')&&!!$('kmo');});
+await ac('rontgen.html');
+await dene('Telefon rontgeni',async()=>{$('tb').click();await bekle(1500);return yaz('to').length>40;});
+await dene('Dosya ipuclari',async()=>{dosya('df');await bekle(1000);return yaz('do').includes('deneme.jpg');});
+await dene('Ag nabzi',async()=>{$('nb').click();await bekle(6000);const r=yaz('no');$('nb').click();return /\d+ ms/.test(r);});
+for(const [ad,u] of [['Baglanti karnesi sayfasi','karne.html'],['Blue Team','blue.html'],['Wargame','wargame.html'],['Haker rejimi','haker.html']])await dene(ad,async()=>{await ac(u);return d.body.textContent.length>40;});
+const p=document.createElement('h3');p.textContent='BITTI: '+iyi+' tamam, '+kotu+' sorun';document.getElementById('s').prepend(p);
+})();
+</script>
