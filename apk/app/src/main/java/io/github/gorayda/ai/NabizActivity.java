@@ -41,8 +41,7 @@ public class NabizActivity extends Activity {
       b.append("Arayüz türü: ").append(n.startsWith("wg")?"WireGuard olabilir":n.startsWith("tun")?"TUN (çoğu VPN)":"VPN arayüzü görünmüyor").append("\n");
       if(Build.VERSION.SDK_INT>=29)b.append("MTU: ").append(l.getMtu()).append("\n");
       if(l.getLinkAddresses().toString().contains("26.26.26."))b.append("Adres: v2ray/Xray tabanlıya benziyor (tahmin)\n");}
-    b.append("Kurulu VPN uygulamaları:\n");PackageManager p=getPackageManager();
-    for(ResolveInfo r:p.queryIntentServices(new Intent("android.net.VpnService"),0))b.append("  ").append(r.serviceInfo.applicationInfo.loadLabel(p)).append("\n");
+    b.append("Protokol: Android göstermez, VPN uygulamasının sunucu ayarına bakın.\n");
     if(cikis.length()>0)b.append("\nÇIKIŞ NOKTASI\n").append(cikis);
     b.append("\nWI-FI AYRINTI\n");
     for(Network n:cm.getAllNetworks()){NetworkCapabilities c=cm.getNetworkCapabilities(n);

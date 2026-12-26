@@ -28,7 +28,7 @@ var n=0;try{n=+localStorage.getItem('wg')||0}catch(e){}
 var o=document.getElementById('o'),I=document.getElementById('i');
 function y(t){o.textContent+=t+'\n';o.scrollTop=o.scrollHeight}
 function g(){if(n>=L.length)return y('\nGutlaýarys! Ähli derejeler geçildi. Täzeden: reset');y('\n== Dereje '+(n+1)+' / '+L.length+' ==\n'+L[n].t+'\nBuýruklar: komek, ls, cat, grep, base64 -d, rot13, rev, hex, binar, uniq, caesar, xor ACAR FAÝL, vig ACAR FAÝL. Parol tapsaň: parol SÖZ')}
-function run(s){var a=s.trim().split(/\s+/),c=a[0],l=L[n];y('$ '+s);
+function run(s){var a=s.trim().split(/\s+/),c=a[0].toLowerCase(),l=L[n];y('$ '+s);
 if(c=='reset'){n=0;save();return g()}if(!l)return;
 if(c=='komek')return y(H[n]);if(c=='help')return g();
 if(c=='ls')return y(Object.keys(l.f).filter(function(k){return a[1]=='-a'||k[0]!='.'}).join('  ')||'(boş ýaly)');

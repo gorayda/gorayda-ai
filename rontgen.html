@@ -76,7 +76,7 @@ hiz.onclick=()=>{hs.textContent='...';setTimeout(()=>{const t=performance.now();
 kp.onclick=()=>navigator.clipboard.writeText($('to').textContent+'\n'+hs.textContent).then(()=>{kp.textContent='✓';});
 const ko=el('pre',{});$('vo').after(ko);
 $('vf').addEventListener('change',async()=>{const f=$('vf').files[0];if(!f)return;ko.textContent='...';
-const t=await f.slice(0,2e6).text()+await f.slice(Math.max(0,f.size-2e6)).text();
+const t=await f.slice(0,5e5).text()+await f.slice(Math.max(0,f.size-5e5)).text();
 const K=[['avc1','H.264'],['hvc1','H.265'],['hev1','H.265'],['av01','AV1'],['vp09','VP9'],['V_VP9','VP9'],['V_VP8','VP8'],['V_MPEG4/ISO/AVC','H.264'],['V_MPEGH','H.265'],['mp4a','AAC'],['A_OPUS','Opus'],['ac-3','AC-3']];
 const b=[...new Set(K.filter(k=>t.includes(k[0])).map(k=>k[1]))];
 let r=L('Kodek ipucu: ','Kodek yzy: ')+(b.join(', ')||'?');
@@ -101,7 +101,6 @@ P.createAnalyser=function(){const a=asil.call(this),cx=this,d=new Uint8Array(102
 })();
 </script>
 
-<script src="hud.js"></script>
 
 <script src="ortak.js"></script>
 
