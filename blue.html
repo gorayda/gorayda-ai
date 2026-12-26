@@ -27,3 +27,4 @@ $('p').oninput=function(){var v=this.value,s=(v.length>=12)+(v.length>=16)+(/[a-
 if(v.length<8||/123|qwerty|password|parol/i.test(v))s=0;$('g').textContent=['Gaty gowşak','Gowşak','Orta','Gowy','Güýçli','Gaty güýçli'][s]+' (takmyny baha)'};
 $('f2').onchange=function(){var f=this.files[0];if(!f)return;$('h').textContent='Hasaplanýar...';f.arrayBuffer().then(function(b){return crypto.subtle.digest('SHA-256',b)}).then(function(h){$('h').textContent=Array.from(new Uint8Array(h)).map(function(n){return n.toString(16).padStart(2,'0')}).join('')}).catch(function(){$('h').textContent='Hasaplap bolmady'})};
 </script></html>
+<script src="hud.js"></script>

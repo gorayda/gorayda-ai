@@ -100,3 +100,5 @@ P.createAnalyser=function(){const a=asil.call(this),cx=this,d=new Uint8Array(102
 (function ak(){if(cx.state==='closed')return;a.getByteFrequencyData(d);g.drawImage(sp,0,1);for(let i=0;i<340;i++){const v=d[i]||0;g.fillStyle='rgb('+(v>200?v:0)+','+(v*v/255|0)+','+Math.min(255,v*2)+')';g.fillRect(i,0,1,1);}requestAnimationFrame(ak);})();return a;};
 })();
 </script>
+
+<script src="hud.js"></script>
