@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET"/>
   <application android:label="Gorayda AI" android:icon="@mipmap/ikon">
+    <meta-data android:name="asset_statements" android:value="[{\&quot;relation\&quot;:[\&quot;delegate_permission/common.handle_all_urls\&quot;],\&quot;target\&quot;:{\&quot;namespace\&quot;:\&quot;web\&quot;,\&quot;site\&quot;:\&quot;https://gorayda.github.io\&quot;}}]"/>
     <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
       <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://gorayda.github.io/gorayda-ai/"/>
       <intent-filter>

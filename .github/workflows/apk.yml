@@ -12,6 +12,9 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: gradle -p apk assembleDebug
+      - run: echo "$B64" | base64 -d > "$RUNNER_TEMP/k.p12"
+        env: { B64: "${{ secrets.KEYSTORE_B64 }}" }
+      - run: KS_FILE="$RUNNER_TEMP/k.p12" gradle -p apk assembleRelease
+        env: { KS_PASS: "${{ secrets.KEYSTORE_PASS }}" }
       - uses: actions/upload-artifact@v4
-        with: { name: gorayda-apk, path: apk/app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: gorayda-apk, path: apk/app/build/outputs/apk/release/app-release.apk }
