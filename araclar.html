@@ -1,0 +1,100 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda Gurallar</title>
+<style>body{background:#000;color:#eee;font:16px sans-serif;margin:12px}input,textarea,button{width:100%;box-sizing:border-box;margin:4px 0;padding:10px;font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:8px}pre{white-space:pre-wrap;word-break:break-all;color:#6f9}a{color:#6af}</style>
+<a href="blue.html">← Yza / Geri</a>
+<h3>CRC32 / Adler-32</h3><textarea id="ct" placeholder="Tekst / Metin"></textarea><input type="file" id="cf"><button id="cb">Hasapla / Hesapla</button><pre id="co"></pre>
+<h3>Cron</h3><input id="ce" value="0 9 * * 1-5"><input id="cz" value="Asia/Ashgabat"><button id="crb">Indiki 5 / Sonraki 5</button><pre id="cro"></pre>
+<h3>CIDR (IPv4 / IPv6)</h3><input id="ip" value="192.168.1.10/24"><button id="ib">Hasapla / Hesapla</button><pre id="io"></pre>
+<h3>Görünmeýän nyşanlar / Görünmez karakterler</h3><textarea id="ut"></textarea><button id="ub">Barla / Denetle</button><pre id="uo"></pre>
+<h3>Faýl görnüşi / Dosya türü (magic bytes)</h3><input type="file" id="mf"><pre id="mo"></pre>
+<p><a href="rontgen.html">🩻 Rentgen (5)</a></p>
+<script>
+const $=i=>document.getElementById(i),E=new TextEncoder(),hx=(n,w)=>n.toString(16).toUpperCase().padStart(w,'0');
+$('cb').onclick=async()=>{const f=$('cf').files[0],d=f?new Uint8Array(await f.arrayBuffer()):E.encode($('ct').value);
+const T=[...Array(256)].map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+let c=0xFFFFFFFF,a=1,b=0;for(const x of d){c=T[(c^x)&255]^(c>>>8);a=(a+x)%65521;b=(b+a)%65521;}
+$('co').textContent=(f?f.name:'tekst')+' ('+d.length+' bayt)\nCRC32: '+hx((c^0xFFFFFFFF)>>>0,8)+'\nAdler-32: '+hx(b*65536+a,8);};
+function alan(s,a,b){const r=new Set();for(const q of s.split(',')){const m=q.match(/^(\*|\d+(-\d+)?)(\/\d+)?$/);if(!m)throw 0;
+let [x,y]=m[1]=='*'?[a,b]:m[1].split('-').map(Number);const st=m[3]?+m[3].slice(1):1;if(y===undefined)y=m[3]?b:x;
+if(x<a||y>b||x>y||!st)throw 0;for(let i=x;i<=y;i+=st)r.add(i);}return [...r].sort((p,q)=>p-q);}
+$('crb').onclick=()=>{try{const f=$('ce').value.trim().split(/\s+/);if(f.length!=5)throw 0;
+const M=alan(f[0],0,59),H=alan(f[1],0,23),D=alan(f[2],1,31),Ay=alan(f[3],1,12),W=alan(f[4],0,7).map(x=>x%7);
+const F=new Intl.DateTimeFormat('en-US',{timeZone:$('cz').value.trim(),hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
+const wall=u=>{const p={};for(const x of F.formatToParts(u))p[x.type]=+x.value;return Date.UTC(p.year,p.month-1,p.day,p.hour%24,p.minute);};
+const su=Math.floor(Date.now()/60000)*60000,off=wall(su)-su,now=su+off,R=[];
+for(let g=Math.floor(now/864e5)*864e5,i=0;i<1500&&R.length<5;i++,g+=864e5){const t=new Date(g);if(!Ay.includes(t.getUTCMonth()+1))continue;
+const d=D.includes(t.getUTCDate()),w=W.includes(t.getUTCDay());if(!(f[2][0]!='*'&&f[4][0]!='*'?d||w:d&&w))continue;
+for(const h of H)for(const m of M){const z=g+h*36e5+m*6e4;if(z>now&&R.length<5)R.push(z);}}
+$('cro').textContent=R.map(z=>new Date(z).toISOString().slice(0,16).replace('T',' ')+'  | telefon: '+new Date(z-(wall(z-off)-(z-off))).toLocaleString('tr')).join('\n')||'-';
+}catch(e){$('cro').textContent='Ýalňyş / Hatalı cron ya da zaman dilimi';}};
+function v4(s){const a=s.split('.');if(a.length!=4||a.some(x=>!/^\d{1,3}$/.test(x)||+x>255))throw 0;return a.reduce((n,x)=>n*256n+BigInt(x),0n);}
+function v6(s){const q=s.split('::');if(q.length>2)throw 0;const h=q[0]?q[0].split(':'):[],t=q[1]?q[1].split(':'):[];
+if(q.length==1?h.length!=8:h.length+t.length>7)throw 0;const a=[...h,...Array(8-h.length-t.length).fill('0'),...t];
+if(a.some(x=>!/^[0-9a-f]{1,4}$/i.test(x)))throw 0;return a.reduce((n,x)=>n*65536n+BigInt('0x'+x),0n);}
+const y4=n=>[24n,16n,8n,0n].map(k=>(n>>k)&255n).join('.');
+const y6=n=>{const a=[];for(let k=112n;k>=0n;k-=16n)a.push(((n>>k)&65535n).toString(16));
+let en=0,bas=-1;for(let i=0;i<8;){let j=i;while(a[j]=='0')j++;if(j-i>en&&j-i>1){en=j-i;bas=i;}i=j+1;}
+return bas<0?a.join(':'):a.slice(0,bas).join(':')+'::'+a.slice(bas+en).join(':');};
+$('ib').onclick=()=>{try{const [ad,pr,faz]=$('ip').value.trim().split('/'),alti=ad.includes(':'),B=alti?128:32;
+if(faz!==undefined||!/^\d+$/.test(pr)||+pr>B)throw 0;const n=alti?v6(ad):v4(ad),h=BigInt(B-pr),say=1n<<h,ag=(n>>h)<<h,son=ag+say-1n,y=alti?y6:y4;
+let r='Ulgam / Ağ: '+y(ag)+'/'+pr+'\nSoňky / Son: '+y(son)+'\nSalgy sany / Adres sayısı: '+say;
+if(!alti){r+='\nMaska: '+y4(((1n<<32n)-1n)^(say-1n));if(+pr<31)r+='\nHost: '+y4(ag+1n)+' - '+y4(son-1n)+' ('+(say-2n)+')';}
+$('io').textContent=r;}catch(e){$('io').textContent='Ýalňyş salgy / Hatalı adres';}};
+$('ub').onclick=()=>{const s=$('ut').value,R=[];let i=0;for(const c of s){i++;
+if(!' \n\r\t'.includes(c)&&/[\p{Cf}\p{Cc}\p{Zs}\u2028\u2029\u034F\u115F\u1160\u3164\uFE00-\uFE0F]/u.test(c))R.push(i+'-nji / sıra: U+'+hx(c.codePointAt(0),4));}
+for(const w of s.split(/\s+/))if(/\p{Script=Latin}/u.test(w)&&/\p{Script=Cyrillic}/u.test(w))R.push('Latyn+Kiril garyşyk / karışık: '+w);
+$('uo').textContent=R.join('\n')||'Tapylmady / Bulunmadı';};
+const S=[['89504E47','PNG'],['FFD8FF','JPEG'],['47494638','GIF'],['25504446','PDF'],['504B0304','ZIP / APK / DOCX / XLSX'],['7F454C46','ELF (programma)'],['4D5A','Windows EXE / DLL'],['1F8B','GZIP'],['52617221','RAR'],['377ABCAF271C','7z'],['6465780A','Android DEX'],['494433','MP3'],['4F676753','OGG'],['52494646','RIFF (WEBP / WAV / AVI)'],['53514C69','SQLite']];
+$('mf').onchange=async()=>{const f=$('mf').files[0];if(!f)return;const h=[...new Uint8Array(await f.slice(0,16).arrayBuffer())].map(x=>hx(x,2)).join('');
+const t=S.find(x=>h.startsWith(x[0])),ad=t?t[1]:h.slice(8,16)=='66747970'?'MP4 / MOV / HEIC':'Näbelli / Bilinmiyor';
+$('mo').textContent=f.name+'\n'+h+'\n'+ad;};
+</script>
+<script src="tema.js"></script>
+<script id="gr-guv">
+(function(){
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t;
+const st=document.createElement('style');
+st.textContent='.gr-k{border:2px solid;border-radius:10px;padding:10px;margin:6px 0;font:bold 16px monospace;text-align:center;background:rgba(0,8,30,.9);position:relative;overflow:hidden;box-shadow:0 0 14px currentColor inset}.gr-k:after{content:"";position:absolute;left:0;right:0;height:2px;top:0;background:currentColor;animation:grt 1.2s ease-in-out 3 forwards}@keyframes grt{50%{top:100%}100%{top:0;opacity:0}}';
+document.head.appendChild(st);
+function kart(id,renk,yazi){let k=$('k'+id);if(k)k.remove();k=document.createElement('div');k.id='k'+id;k.className='gr-k';k.style.color=renk;k.style.whiteSpace='pre-wrap';k.style.wordBreak='break-all';k.textContent=yazi;$(id).before(k);}
+const tb=document.createElement('button');tb.textContent=L('Temizle ve kopyala','Arassala we göçür');$('uo').after(tb);
+tb.onclick=()=>{const t=$('ut').value.replace(/(?<!\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?)\u200D/gu,'').replace(/(?![\n\r\t\u200D])[\p{Cf}\p{Cc}\u034F\u115F\u1160\u3164]/gu,'').replace(/\p{Zs}/gu,' ');
+$('ut').value=t;navigator.clipboard.writeText(t).then(()=>kart('uo','#6f9',L('✓ Temizlendi, kopyalandı','✓ Arassalandy, göçürildi')));};
+$('ub').addEventListener('click',()=>{const R=[];for(const u of $('ut').value.match(/(https?:\/\/|www\.)\S+/gi)||[]){const h=u.replace(/^https?:\/\//i,'').split(/[\/?#]/)[0],n=[];
+if(h.includes('@'))n.push(L('adreste @ var','salgyda @ bar'));
+if(/[^\x00-\x7F]|xn--/i.test(h))n.push(L('alışılmadık harf','adaty däl harp'));
+if(/^\d+\.\d+\.\d+\.\d+/.test(h))n.push(L('isim yerine IP','at ýerine IP'));
+if(/^http:/i.test(u))n.push('http');
+if(n.length)R.push(u+' → '+n.join(', '));}
+kart('uo',R.length?'#fc4':'#6cf',R.length?L('⚠ Dikkatli olun\n','⚠ Seresap boluň\n')+R.join('\n'):L('Link uyarısı yok. Bu, güvenli demek değildir.','Link duýduryşy ýok. Bu howpsuz diýmek däl.'));});
+const T=[['89504E47','png'],['FFD8FF','jpg jpeg'],['47494638','gif'],['25504446','pdf'],['504B0304','zip apk docx xlsx pptx jar epub odt'],['4D5A','exe dll'],['7F454C46','so elf bin'],['1F8B','gz tgz'],['52617221','rar'],['377ABCAF271C','7z'],['6465780A','dex'],['494433','mp3'],['4F676753','ogg opus'],['53514C69','db sqlite']];
+$('mf').addEventListener('change',async()=>{const f=$('mf').files[0];if(!f)return;const h=[...new Uint8Array(await f.slice(0,8).arrayBuffer())].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+const t=T.find(x=>h.startsWith(x[0])),u=f.name.includes('.')?f.name.split('.').pop().toLowerCase():'';
+if(!t)return kart('mo','#6cf',L('Uzantı denetlenemedi','Giňeltme barlanmady'));
+const ok=t[1].split(' ').includes(u);if(!ok&&navigator.vibrate)navigator.vibrate(300);
+kart('mo',ok?'#6f9':'#f55',ok?L('✓ Uzantı içerikle uyumlu','✓ Giňeltme mazmuna gabat gelýär'):L('⚠ UYUŞMUYOR: uzantı .','⚠ GABAT GELENOK: giňeltme .')+u+' → '+t[1]);});
+})();
+</script>
+<script id="gr-ek">
+(function(){
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t;
+const el=(tag,p)=>Object.assign(document.createElement(tag),p);
+const bek=el('input',{placeholder:L('Beklenen değer (isteğe bağlı)','Garaşylýan baha (hökman däl)')}),sha=el('pre',{});
+$('cb').before(bek);$('co').after(sha);
+$('cb').addEventListener('click',async()=>{sha.textContent='...';const f=$('cf').files[0],d=f?await f.arrayBuffer():E.encode($('ct').value);
+const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',d))].map(x=>x.toString(16).padStart(2,'0')).join('');
+let r='SHA-256: '+h;const b=bek.value.trim().toLowerCase();
+if(b){const v=[h,...($('co').textContent.toLowerCase().match(/\b[0-9a-f]{8}\b/g)||[])];r+='\n'+(v.includes(b)?L('✓ EŞLEŞTİ','✓ GABAT GELDI'):L('✗ EŞLEŞMEDİ','✗ GABAT GELMEDI'));}
+sha.textContent=r;});
+[['*/15 * * * *',L('15 dakikada bir','Her 15 minutda')],['0 9 * * *',L('Her gün 09:00','Her gün 09:00')],['0 9 * * 1-5',L('Hafta içi 09:00','Iş günleri 09:00')],['0 0 1 * *',L('Ayın ilk günü','Aýyň ilkinji güni')]].forEach(([c,ad])=>{
+const b=el('button',{textContent:ad});b.onclick=()=>{$('ce').value=c;$('crb').click();};$('cro').before(b);});
+const ik=el('input',{placeholder:L('İkinci ağ, ör. 192.168.1.128/25','Ikinji tor, meselem 192.168.1.128/25')}),cak=el('button',{textContent:L('Çakışıyor mu?','Çaknyşýarmy?')}),bol=el('button',{textContent:L('İkiye böl','Ikä böl')}),so=el('pre',{});
+$('io').after(ik,cak,bol,so);
+const ag=s=>{const [a,p,x]=s.trim().split('/');if(x!==undefined||!/^\d+$/.test(p)||+p>32)throw 0;const h=BigInt(32-p),b=(v4(a)>>h)<<h;return {b,s:b+(1n<<h)-1n,p:+p};};
+const hata=()=>so.textContent=L('Yalnız IPv4, ör. 10.0.0.0/24','Diňe IPv4, meselem 10.0.0.0/24');
+cak.onclick=()=>{try{const a=ag($('ip').value),b=ag(ik.value);so.textContent=a.b<=b.s&&b.b<=a.s?L('⚠ Çakışıyor','⚠ Çaknyşýar'):L('✓ Çakışmıyor','✓ Çaknyşanok');}catch(e){hata();}};
+bol.onclick=()=>{try{const a=ag($('ip').value);if(a.p>31)throw 0;const y=(a.s-a.b+1n)/2n;so.textContent=y4(a.b)+'/'+(a.p+1)+'\n'+y4(a.b+y)+'/'+(a.p+1);}catch(e){hata();}};
+})();
+</script>

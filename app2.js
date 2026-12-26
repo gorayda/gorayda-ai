@@ -1,4 +1,4 @@
-const SURUM='v147';
+const SURUM='v148';
 let ARAYUZ={};const cvr=s=>ARAYUZ[s]||s;let DIL='tr';try{DIL=localStorage.getItem('dil')||'tr';}catch(e){}const ham=async(u)=>{const k='g_'+SURUM+'_'+u;const c=localStorage.getItem(k);if(c)return JSON.parse(c);const r=await fetch(u);if(!r.ok)throw 0;const d=await r.json();try{localStorage.setItem(k,JSON.stringify(d));}catch(e){}return d;};const getir=async(u)=>{if(DIL!=='tr'){try{return await ham(DIL+'/'+u);}catch(e){}}return ham(u);};
 const tr=s=>s.toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c').replace(/ä/g,'a').replace(/ň/g,'n').replace(/ý/g,'y').replace(/ž/g,'z');
 const kok=document.getElementById('kok');
@@ -104,12 +104,18 @@ function konuSirala(q0,k0){
     return {n,p};
   }).filter(x=>x.p>0).sort((a,b)=>b.p-a.p).slice(0,5).map(x=>x.n);
 }
+function benzer(w,y,cok){
+  if(w.length>=5&&yakin(w,y))return true;
+  let i=0;while(i<w.length&&w[i]===y[i])i++;
+  if(w.length===y.length)return w.length>=4&&w[i]===y[i+1]&&w[i+1]===y[i]&&w.slice(i+2)===y.slice(i+2);
+  return y.length===w.length+1&&w.length>=(cok?3:4)&&i>0&&w.slice(i)===y.slice(i+1);
+}
 async function kayitBul(q,k0){
   const sapkasiz=t=>t.replace(/[âÂ]/g,'a').replace(/[îÎ]/g,'i').replace(/[ûÛ]/g,'u');
   const bol=t=>es2(tr(sapkasiz(t))).split(/[\s()'’.,:;?!-]+/).filter(Boolean);
-  const bos=bol('kimdir kim nedir hakkında bilgi ver verir misin anlat anlatır yaptı kimdi neydi nerede nerededir zaman oldu olan bana için');const ara=k0.map(w=>w.replace(/['’].*$/,'')).flatMap(bol).filter(w=>!bos.includes(w));
+  const bos=bol('kimdir kim nedir hakkında bilgi ver verir misin anlat anlatır yaptı kimdi neydi nerede nerededir zaman oldu olan bana için selam selamlar salam merhaba');const ara=k0.map(w=>w.replace(/['’].*$/,'')).flatMap(bol).filter(w=>!bos.includes(w));
   if(!ara.length||(ara.length===1&&ara[0].length<4))return null;
-  let en=null;
+  let en=null;const hepsi=[];
   let yazi=' '+ara.join(' ')+' ';
   for(const [a,b] of [['mustafa kemal','atatürk'],['bonaparte','bonapart'],['timuçin','cengiz han'],['temuçin','cengiz han'],['avicenna','ibn sina'],['aynştayn','einstein']])yazi=yazi.replace(' '+bol(a).join(' ')+' ',' '+bol(b).join(' ')+' ');
   const son=yazi.trim().split(' ');
@@ -117,9 +123,10 @@ async function kayitBul(q,k0){
     if(!veri[n]){try{veri[n]=await getir(n+'.json');}catch(e){continue;}}
     for(const x of veri[n]){
       const b=bol(x.baslik);
-      const tam=son.every(w=>b.includes(w));if(tam||son.every(w=>b.includes(w)||(w.length>=5&&b.some(y=>yakin(w,y)))||b.some(y=>y.length>=5&&w.startsWith(y)&&w.length-y.length<=3))){const u=b.length+(tam?0:100);if(!en||u<en.u)en={n,x,u};}
+      const tam=son.every(w=>b.includes(w));if(tam||son.every(w=>b.includes(w)||b.some(y=>benzer(w,y,son.length>1))||b.some(y=>y.length>=5&&w.startsWith(y)&&w.length-y.length<=3))){const u=b.length+(tam?0:100);hepsi.push([n,x.baslik]);if(!en||u<en.u)en={n,x,u};}
     }
   }
+  if(en){const ana=b=>bol(b.replace(/\(.*?\)/g,'')).filter(w=>!/^[ivx]+$/.test(w)).join(' ');const k=ana(en.x.baslik);en.sec=[...new Map(hepsi.filter(h=>ana(h[1])===k).map(h=>[h[1],h])).values()];}
   return en;
 }
 const KESFET=['tarih','liderler','dusunurler','biliminsanlari','inanclar','mitoloji','kadim','sozler','vikipedi'];
@@ -127,7 +134,7 @@ function ilgili(n,x){
   const at=['savaşı','savaşları','seferi','dünya','birinci','ikinci'].map(t=>tr(t));
   const bol=t=>tr(t).split(/[\s()'’.,:;?!-]+/).filter(w=>w.length>=4&&!at.includes(w));
   const a=bol(x.baslik);
-  return veri[n].filter(y=>y.baslik!==x.baslik).map(y=>{const b=bol(y.baslik),m=tr(y.metin);return {y,p:a.filter(w=>b.includes(w)).length*3+(a.some(w=>m.includes(w))?1:0)+Math.random()/2};}).sort((p,q)=>q.p-p.p).slice(0,3).map(o=>[n,o.y.baslik]);
+  return veri[n].filter(y=>y.baslik!==x.baslik).map(y=>{const b=bol(y.baslik),m=tr(y.metin);return {y,p:a.filter(w=>b.includes(w)).length*3+(a.some(w=>m.includes(w))?1:0)+Math.random()/2};}).sort((p,q)=>q.p-p.p).filter(o=>o.p>=1).slice(0,3).map(o=>[n,o.y.baslik]);
 }
 function kayitGoster(n,t){
   const x=(veri[n]||[]).find(y=>y.baslik===t);if(!x)return;
@@ -145,7 +152,7 @@ function anaEkran(){
   const bs=ekle(ornek,'button',cvr('Beni şaşırt'),'konu');bs.onclick=async()=>{const n=KESFET[Math.floor(Math.random()*KESFET.length)];if(!veri[n]){try{veri[n]=await getir(n+'.json');}catch(e){return;}}kayitGoster(n,veri[n][Math.floor(Math.random()*veri[n].length)].baslik);};
   const zy=ekle(ornek,'button',cvr('Zaman yolculuğu'),'konu');zy.onclick=()=>{const m={kim:'b',metin:'',zaman:true};gecmis.push(m);balonuCiz(m);window.scrollTo(0,document.body.scrollHeight);};
   const hk=ekle(ornek,'button','Haker rejimi','konu');hk.onclick=()=>{location.href='haker.html';};
-  const yk=ekle(ornek,'button','Ýüklemeler','konu');yk.onclick=()=>{location.href='gurnama.html';};
+  const yk=ekle(ornek,'button','Yüklemeler','konu');yk.onclick=()=>{location.href='gurnama.html';};
   const hq=ekle(ornek,'button',cvr('Hakkında'),'konu');hq.onclick=()=>{location.href='hakkinda.html';};
   const akis=ekle(kok,'div','');
   function balonuCiz(m){
@@ -159,7 +166,8 @@ function anaEkran(){
     if(m.sec){const sb=ekle(b,'div','','secenekler');m.sec.forEach(o=>{const x=ekle(sb,'button',o.t,'konu');x.onclick=()=>{const u={kim:'u',metin:o.t};gecmis.push(u);balonuCiz(u);sihSor(o.n);};});}
     if(m.nav){const nb=ekle(b,'div','','secenekler');const g1=ekle(nb,'button','← Geri','konu');g1.onclick=sihGeri;const g2=ekle(nb,'button','Baştan başla','konu');g2.onclick=sihBasa;}
     (m.es||[]).forEach(n=>{const btn=ekle(b,'button',ad(n),'konu');btn.onclick=()=>konuEkrani(n);});
-    if(m.il){const ib=ekle(b,'div','','secenekler');ekle(ib,'div',cvr('Bunlar da ilginizi çekebilir:'));m.il.forEach(([n,t])=>{const d=ekle(ib,'button',t,'konu');d.onclick=()=>kayitGoster(n,t);});}
+    if(m.hangi){const hb=ekle(b,'div','','secenekler');m.hangi.forEach(([n,t])=>{const d=ekle(hb,'button',t,'konu');d.onclick=()=>kayitGoster(n,t);});}
+    if(m.il&&m.il.length){const ib=ekle(b,'div','','secenekler');ekle(ib,'div',cvr('Bunlar da ilginizi çekebilir:'));m.il.forEach(([n,t])=>{const d=ekle(ib,'button',t,'konu');d.onclick=()=>kayitGoster(n,t);});}
   }
   if(!gecmis.length)gecmis.push({kim:'b',metin:cvr('Merhaba! Hangi konuda yardım istiyorsunuz? (Örn: selam, boks, bütçe, ders çalışma)')});
   balonRef=balonuCiz;gecmis.forEach(balonuCiz);
@@ -219,7 +227,7 @@ function anaEkran(){
     const yanitMetni=takip?(cvr('Son konu: ')+ad(sonKonu)+cvr('. Konuyu aşağıda açtım.')):bul?bul.c:(es.length?cvr('İlgili rehber konuları aşağıda listelendi:'):cvr('Bu konuda içerik bulunmuyor.'));
     if(!takip){let sk=null;if(bul){for(const n of konular){if(tr(bul.c).includes(tr(ad(n)))){sk=n;break;}}}if(!sk&&es.length)sk=es[0];if(sk)sonKonu=sk;}
     const hsz=!takip&&!bul&&!es.length&&HS.test(q);
-    const bMsg={kim:'b',metin:hsz?'Bu konuda yapay zeka desteği sunulmuyor. Lütfen bir doktora, uzmana ya da resmi kaynağa başvurun.':yanitMetni,es:(es.length||hsz||takip||bul)?es:KESFET,il:kb?ilgili(kb.n,kb.x):null,ai:(!takip&&!bul&&!es.length&&!hsz)?ham:null};gecmis.push(bMsg);balonuCiz(bMsg);
+    const bMsg={kim:'b',metin:hsz?'Bu konuda yapay zeka desteği sunulmuyor. Lütfen bir doktora, uzmana ya da resmi kaynağa başvurun.':yanitMetni,es:(es.length||hsz||takip||bul)?es:KESFET,il:kb?ilgili(kb.n,kb.x):null,ai:(!takip&&!bul&&!es.length&&!hsz)?ham:null};if(kb&&kb.sec.length>1){bMsg.metin=cvr('Hangisini kastettiniz?');bMsg.es=[];bMsg.il=null;bMsg.hangi=kb.sec;}gecmis.push(bMsg);balonuCiz(bMsg);
     window.scrollTo(0,document.body.scrollHeight);
   }
   gnd.onclick=gonder;

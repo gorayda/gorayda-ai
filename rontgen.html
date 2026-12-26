@@ -1,0 +1,101 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda Rentgen</title>
+<style>body{background:#000;color:#eee;font:16px sans-serif;margin:12px}input,button,canvas{width:100%;box-sizing:border-box;margin:4px 0;padding:10px;font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:8px}canvas{padding:0;height:140px}video{max-width:100%;max-height:200px}pre{white-space:pre-wrap;word-break:break-all;color:#6f9}a{color:#6af}</style>
+<a href="araclar.html">← Yza / Geri</a>
+<h3>1. Telefon röntgeni</h3><button id="tb">Barla / Tara</button><pre id="to"></pre>
+<h3>2. Wideo, ses barlagy / Video, ses testi</h3><input type="file" id="vf" accept="video/*,audio/*"><video id="v" controls playsinline></video><pre id="vo"></pre>
+<h3>3. Faýl yzlary / Dosya ipuçları</h3><input type="file" id="df"><pre id="do"></pre>
+<h3>4. Tor damary / Ağ nabzı</h3><button id="nb">Başla</button><canvas id="nc" width="340" height="140"></canvas><pre id="no"></pre><pre id="nl"></pre>
+<h3>5. Ses spektri / Ses spektrumu</h3><button id="sb">Başla</button><canvas id="sc" width="340" height="140"></canvas><pre id="so"></pre>
+<script>
+const $=i=>document.getElementById(i),mb=n=>(n/1048576).toFixed(1)+' MB',yaz=(i,a)=>$(i).textContent=a.join('\n');
+$('tb').onclick=async()=>{const n=navigator,r=['Brauzer: '+n.userAgent,'Ýadro / Çekirdek: '+(n.hardwareConcurrency||'?'),'RAM (takmyn / yaklaşık): '+(n.deviceMemory?n.deviceMemory+' GB':'?'),'Ekran: '+screen.width+'x'+screen.height+' x'+devicePixelRatio,'Dil: '+n.language,'Tor / Ağ: '+(n.connection?n.connection.effectiveType:'?')];
+try{const g=document.createElement('canvas').getContext('webgl'),e=g.getExtension('WEBGL_debug_renderer_info');r.push('Grafika: '+g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));}catch(e){}
+try{const b=await n.getBattery();r.push('Batareýa / Pil: %'+Math.round(b.level*100)+(b.charging?' +':''));}catch(e){}
+try{const q=await n.storage.estimate();r.push('Brauzer ýady / Tarayıcı depo sınırı: '+mb(q.quota));}catch(e){}
+yaz('to',r);};
+let url;
+$('vf').onchange=()=>{const f=$('vf').files[0];if(!f)return;const v=$('v'),r=['Ady: '+f.name,'Ölçeg / Boyut: '+mb(f.size),'Görnüş / Tür: '+(f.type||'?'),'Brauzer: '+(v.canPlayType(f.type)||'goldamaýan bolmagy mümkin / desteklemeyebilir')];
+if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+v.onloadedmetadata=()=>yaz('vo',r.concat('Dowamlylyk / Süre: '+v.duration.toFixed(1)+' s',v.videoWidth?v.videoWidth+'x'+v.videoHeight:'Surat ýok / Görüntü yok (ses ya da desteklenmeyen video kodeği)'));
+v.onerror=()=>yaz('vo',r.concat('Açylmady / Açılamadı, kod '+(v.error&&v.error.code)+': faýl bozuk ýa-da kodek goldanmaýar / bozuk ya da kodek desteklenmiyor'));v.src=url;};
+$('df').onchange=async()=>{const f=$('df').files[0];if(!f)return;const bas=await f.slice(0,3e6).text(),son=f.size>3e6?await f.slice(-1e6).text():'',t=bas+son;
+const iz=['Photoshop','Lightroom','GIMP','Snapseed','PicsArt','Canva','CapCut','InShot','Lavf','Midjourney','DALL','c2pa'].filter(x=>t.includes(x));
+const d=t.match(/(19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d/);
+yaz('do',['Ady: '+f.name,'Ölçeg / Boyut: '+mb(f.size),'Faýl senesi / Dosya tarihi: '+new Date(f.lastModified).toLocaleString('tr'),'Çekiliş senesi / Çekim tarihi: '+(d?d[0]:'tapylmady / yok'),'Programma yzy / Program izi: '+(iz.join(', ')||'tapylmady / yok'),'','Bu subutnama däl: yz ýoklugy hakykydygyny görkezmeýär.','Bu kanıt değildir: iz olmaması gerçek olduğunu göstermez.']);};
+let acik=false,D=[],kes=0;
+async function olc(){if(!acik)return;const n=nesil;const c=new AbortController(),z=setTimeout(()=>c.abort(),5000),t=performance.now();let ms=null;
+try{await fetch('https://gorayda.github.io/gorayda-ai/logo.png?t='+Date.now(),{method:'HEAD',mode:'no-cors',cache:'no-store',signal:c.signal});ms=Math.round(performance.now()-t);}catch(e){}
+clearTimeout(z);if(!acik||n!==nesil)return;D.push(ms);if(D.length>60)D.shift();window.nabizSay&&nabizSay(ms);
+const s=new Date().toLocaleTimeString('tr');if(ms===null&&!kes){kes=Date.now();$('nl').textContent+=s+' kesildi / koptu\n';}
+if(ms!==null&&kes){$('nl').textContent+=s+' dikeldi / geldi ('+Math.round((Date.now()-kes)/1000)+' s)\n';kes=0;}
+const ok=D.filter(x=>x!==null),ort=ok.length?Math.round(ok.reduce((a,b)=>a+b,0)/ok.length):0,tit=ok.length>1?Math.round(ok.slice(1).reduce((a,x,i)=>a+Math.abs(x-ok[i]),0)/(ok.length-1)):0;
+yaz('no',['Häzir / Şimdi: '+(ms===null?'-':ms+' ms'),'Ortaça / Ortalama: '+ort+' ms','Titreme (jitter): '+tit+' ms','Elýeterlilik / Erişilebilirlik: %'+Math.round(ok.length*100/D.length),ms===null?'KESIK / KOPUK':ms<600?'GOWY / İYİ':'HAÝAL / YAVAŞ']);
+const g=$('nc').getContext('2d'),en=Math.max(500,...ok);g.clearRect(0,0,340,140);D.forEach((x,i)=>{g.fillStyle=x===null?'#f44':'#6f9';const h=x===null?140:Math.max(2,x/en*135);g.fillRect(i*5.6,140-h,4,h);});
+setTimeout(()=>n===nesil&&olc(),3000);}
+let nesil=0;
+$('nb').onclick=()=>{nesil++;if(acik){acik=false;$('nb').textContent='Başla';return;}acik=true;D=[];kes=0;$('nl').textContent='';$('nb').textContent='Duruz / Durdur';olc();};
+let ak,cx;
+$('sb').onclick=async()=>{if(ak){ak.getTracks().forEach(t=>t.stop());cx.close();ak=null;$('sb').textContent='Başla';return;}
+try{ak=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){yaz('so',['Mikrofona rugsat ýok / Mikrofon izni yok']);return;}
+cx=new AudioContext();const a=cx.createAnalyser();a.fftSize=2048;cx.createMediaStreamSource(ak).connect(a);const d=new Uint8Array(a.frequencyBinCount),g=$('sc').getContext('2d');$('sb').textContent='Duruz / Durdur';
+(function ciz(){if(!ak)return;a.getByteFrequencyData(d);g.clearRect(0,0,340,140);g.fillStyle='#6af';let m=0;for(let i=0;i<340;i++){if(d[i]>d[m])m=i;g.fillRect(i,140-d[i]/255*140,1,d[i]/255*140);}
+yaz('so',[d[m]>60?'Iň güýçli / En güçlü: '+Math.round(m*cx.sampleRate/2048)+' Hz':'Ümsümlik / Sessiz','Grafik: 0 - '+Math.round(340*cx.sampleRate/2048)+' Hz']);requestAnimationFrame(ciz);})();};
+</script>
+<script src="tema.js"></script>
+<script id="gr-nabiz">
+(function(){
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t;let N=0,OK=0,top=0,az=Infinity,cok=0,kop=0,once=true,bas=null;
+const isik=document.createElement('pre'),kp=document.createElement('button'),ind=document.createElement('button');
+isik.style.cssText='text-align:center;font:bold 22px monospace';
+kp.textContent=L('Raporu kopyala','Hasabaty göçür');ind.textContent=L('Raporu indir','Hasabaty ýükle');
+$('nc').before(isik);$('nl').after(kp,ind);
+window.nabizSay=ms=>{N++;if(ms===null){if(once){kop++;navigator.vibrate&&navigator.vibrate([300,100,300]);}once=false;}
+else{OK++;top+=ms;az=Math.min(az,ms);cok=Math.max(cok,ms);once=true;}
+isik.textContent=ms===null?L('● KOPUK','● KESIK'):ms<600?L('● İYİ','● GOWY'):L('● YAVAŞ','● HAÝAL');
+isik.style.color=ms===null?'#f55':ms<600?'#6f9':'#fc4';};
+$('nb').addEventListener('click',()=>{if(acik){N=OK=top=cok=kop=0;az=Infinity;once=true;bas=new Date();isik.textContent='';}});
+const rapor=()=>['Gorayda - '+L('Ağ nabzı raporu','Tor damary hasabaty'),
+L('Başlangıç: ','Başlanan: ')+(bas?bas.toLocaleString('tr'):'-'),
+L('Ölçüm: ','Ölçeg: ')+N+', '+L('cevap: ','jogap: ')+OK+' (%'+(N?Math.round(OK*100/N):0)+')',
+'min / avg / max: '+(OK?az+' / '+Math.round(top/OK)+' / '+cok+' ms':'-'),
+L('Kesinti: ','Kesilme: ')+kop,$('nl').textContent].join('\n');
+kp.onclick=()=>navigator.clipboard.writeText(rapor()).then(()=>{const t=kp.textContent;kp.textContent='✓';setTimeout(()=>kp.textContent=t,1500);});
+ind.onclick=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([rapor()],{type:'text/plain'}));l.download='ag_nabzi.txt';l.click();};
+})();
+</script>
+<script id="gr-ron">
+(function(){
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,el=(t,p)=>Object.assign(document.createElement(t),p);
+const hiz=el('button',{textContent:L('İşlemci testi','Prosessor barlagy')}),kp=el('button',{textContent:L('Raporu kopyala','Hasabaty göçür')}),hs=el('pre',{});
+$('to').after(hiz,hs,kp);
+hiz.onclick=()=>{hs.textContent='...';setTimeout(()=>{const t=performance.now();let n=0,x=0;while(performance.now()-t<1000){for(let i=0;i<10000;i++)x+=Math.sqrt(i);n++;}hs.textContent=L('Puan: ','Bal: ')+n+L(' (yalnız bu sayfada karşılaştırın)',' (diňe şu sahypada deňeşdiriň)');},50);};
+kp.onclick=()=>navigator.clipboard.writeText($('to').textContent+'\n'+hs.textContent).then(()=>{kp.textContent='✓';});
+const ko=el('pre',{});$('vo').after(ko);
+$('vf').addEventListener('change',async()=>{const f=$('vf').files[0];if(!f)return;ko.textContent='...';
+const t=await f.slice(0,2e6).text()+await f.slice(Math.max(0,f.size-2e6)).text();
+const K=[['avc1','H.264'],['hvc1','H.265'],['hev1','H.265'],['av01','AV1'],['vp09','VP9'],['V_VP9','VP9'],['V_VP8','VP8'],['V_MPEG4/ISO/AVC','H.264'],['V_MPEGH','H.265'],['mp4a','AAC'],['A_OPUS','Opus'],['ac-3','AC-3']];
+const b=[...new Set(K.filter(k=>t.includes(k[0])).map(k=>k[1]))];
+let r=L('Kodek ipucu: ','Kodek yzy: ')+(b.join(', ')||'?');
+if(b.includes('H.265'))r+='\n'+L('H.265 bazı telefon ve tarayıcılarda açılmaz. H.264 (MP4) biçimine çevirmeyi deneyin.','H.265 käbir telefonlarda açylmaýar. H.264 (MP4) görnüşine öwrüp görüň.');
+if(b.includes('AC-3'))r+='\n'+L('AC-3 ses çoğu tarayıcıda duyulmaz.','AC-3 ses köp brauzerde eşidilmeýär.');
+ko.textContent=r;});
+const ex=el('pre',{});$('do').after(ex);
+$('df').addEventListener('change',async()=>{const f=$('df').files[0];if(!f)return;ex.textContent='';
+try{const b=new DataView(await f.slice(0,262144).arrayBuffer());let p=2,T=0;if(b.getUint16(0)!==0xFFD8)throw 0;
+while(p+10<b.byteLength){const m=b.getUint16(p);if(m===0xFFE1&&b.getUint32(p+4)===0x45786966){T=p+10;break;}if((m&0xFF00)!==0xFF00||m===0xFFDA)break;p+=2+b.getUint16(p+2);}
+if(!T)throw 0;const le=b.getUint16(T)===0x4949,u2=o=>b.getUint16(T+o,le),u4=o=>b.getUint32(T+o,le),V={};
+const ifd=o=>{for(let i=0,n=u2(o);i<n;i++){const e=o+2+i*12,g=u2(e),y=u2(e+2),c=u4(e+4),w={2:1,3:2,4:4,5:8}[y];if(!w)continue;const a=c*w>4?u4(e+8):e+8;
+V[g]=y===2?String.fromCharCode(...new Uint8Array(b.buffer,T+a,c)).replace(/\0/g,''):y===3?u2(a):y===4?u4(a):u4(a)/u4(a+4);}};
+ifd(u4(4));if(V[0x8769])ifd(V[0x8769]);
+const R=[[0x10F,L('Marka','Marka')],[0x110,L('Model','Model')],[0x131,L('Yazılım','Programma')],[0x9003,L('Çekim','Düşürilen wagty')],[0x132,L('Değişiklik','Üýtgedilen')],[0x829A,L('Pozlama sn','Ekspozisiýa sek')],[0x829D,'f/'],[0x8827,'ISO'],[0xA002,L('Genişlik','Ini')],[0xA003,L('Yükseklik','Boýy')]].filter(x=>V[x[0]]!==undefined).map(x=>x[1].padEnd(16)+V[x[0]]);
+if(V[0x8825])R.push(L('⚠ Konum bilgisi var! Paylaşmadan önce silin.','⚠ Ýerleşýän ýeriň maglumaty bar! Paýlaşmazdan öň pozuň.'));
+ex.textContent='EXIF\n'+R.join('\n');}catch(e){ex.textContent=L('EXIF bulunamadı (yalnız JPEG okunur).','EXIF tapylmady (diňe JPEG okalýar).');}});
+const sp=el('canvas',{width:340,height:140});$('so').after(sp);
+const g=sp.getContext('2d'),P=window.AudioContext&&AudioContext.prototype;if(!P)return;const asil=P.createAnalyser;
+P.createAnalyser=function(){const a=asil.call(this),cx=this,d=new Uint8Array(1024);
+(function ak(){if(cx.state==='closed')return;a.getByteFrequencyData(d);g.drawImage(sp,0,1);for(let i=0;i<340;i++){const v=d[i]||0;g.fillStyle='rgb('+(v>200?v:0)+','+(v*v/255|0)+','+Math.min(255,v*2)+')';g.fillRect(i,0,1,1);}requestAnimationFrame(ak);})();return a;};
+})();
+</script>
