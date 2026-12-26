@@ -7,8 +7,8 @@
 <h3>CIDR (IPv4 / IPv6)</h3><input id="ip" value="192.168.1.10/24"><button id="ib">Hasapla / Hesapla</button><pre id="io"></pre>
 <h3>Görünmeýän nyşanlar / Görünmez karakterler</h3><textarea id="ut"></textarea><button id="ub">Barla / Denetle</button><pre id="uo"></pre>
 <h3>Faýl görnüşi / Dosya türü (magic bytes)</h3><input type="file" id="mf"><pre id="mo"></pre>
-<p><a href="karne.html">📶 Bağlantı karnesi</a></p>
-<p><a href="rontgen.html">🩻 Rentgen (5)</a></p>
+<p><a href="karne.html">Bağlantı karnesi</a></p>
+<p><a href="rontgen.html">Rentgen (5)</a></p>
 <script>
 const $=i=>document.getElementById(i),E=new TextEncoder(),hx=(n,w)=>n.toString(16).toUpperCase().padStart(w,'0');
 $('cb').onclick=async()=>{const f=$('cf').files[0],d=f?new Uint8Array(await f.arrayBuffer()):E.encode($('ct').value);
