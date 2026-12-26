@@ -151,7 +151,6 @@ function anaEkran(){
   const ns=ekle(ornek,'button','Neler sorabilirim?','konu');ns.onclick=()=>{const m={kim:'b',metin:cvr('Bir başlığa dokunun:'),es:KESFET};gecmis.push(m);balonuCiz(m);window.scrollTo(0,document.body.scrollHeight);};
   const bs=ekle(ornek,'button',cvr('Beni şaşırt'),'konu');bs.onclick=async()=>{const n=KESFET[Math.floor(Math.random()*KESFET.length)];if(!veri[n]){try{veri[n]=await getir(n+'.json');}catch(e){return;}}kayitGoster(n,veri[n][Math.floor(Math.random()*veri[n].length)].baslik);};
   const zy=ekle(ornek,'button',cvr('Zaman yolculuğu'),'konu');zy.onclick=()=>{const m={kim:'b',metin:'',zaman:true};gecmis.push(m);balonuCiz(m);window.scrollTo(0,document.body.scrollHeight);};
-  const hk=ekle(ornek,'button','Haker rejimi','konu');hk.onclick=()=>{location.href='haker.html';};
   const yk=ekle(ornek,'button','Yüklemeler','konu');yk.onclick=()=>{location.href='gurnama.html';};
   const hq=ekle(ornek,'button',cvr('Hakkında'),'konu');hq.onclick=()=>{location.href='hakkinda.html';};
   const akis=ekle(kok,'div','');
