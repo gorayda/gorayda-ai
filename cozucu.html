@@ -26,8 +26,10 @@ const b64e=s=>{let r='';for(const x of bayt(s))r+=String.fromCharCode(x);return 
 const hexd=s=>{s=s.replace(/0x|[\s:,]/gi,'');if(!s||s.length%2||/[^0-9a-f]/i.test(s))throw 0;return metin(s.match(/../g).map(x=>parseInt(x,16)));};
 const hexe=s=>[...bayt(s)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const rot=s=>s.replace(/[a-z]/gi,c=>{const a=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-a+13)%26+a);});
+const jwtd=s=>{const p=s.trim().split('.');if(p.length!==3)throw 0;return p.slice(0,2).map(x=>JSON.stringify(JSON.parse(b64d(x)),null,2)).join('\n');};
+const entropi=s=>{const n={};let t=0;for(const c of s){n[c]=(n[c]||0)+1;t++;}return Object.values(n).reduce((e,x)=>e-x/t*Math.log2(x/t),0);};
 const OP={b64d:['Base64 çöz','Base64 çöz',b64d],b64e:['Base64 yap','Base64 et',b64e],hexd:['Hex çöz','Hex çöz',hexd],hexe:['Hex yap','Hex et',hexe],
-urld:['URL çöz','URL çöz',s=>decodeURIComponent(s)],urle:['URL yap','URL et',s=>encodeURIComponent(s)],rot:['ROT13','ROT13',rot]};
+urld:['URL çöz','URL çöz',s=>decodeURIComponent(s)],urle:['URL yap','URL et',s=>encodeURIComponent(s)],rot:['ROT13','ROT13',rot],jwt:['JWT oku (imza doğrulanmaz)','JWT oka (gol barlanmaýar)',jwtd]};
 const ad=k=>OP[k][tm?1:0];
 const okunur=s=>s.length>0&&!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/.test(s);
 function otomatik(ilk){const R=[],gor=new Set([ilk]);let sira=[[ilk,[]]];
@@ -50,6 +52,8 @@ const kopyala=t=>navigator.clipboard.writeText(t).then(()=>durum(L('Kopyalandı.
 $('oto').onclick=()=>{$('os').replaceChildren();const s=girdi();if(s===null)return;
 const R=otomatik(s);
 if(!R.length)durum(L('Base64, hex veya URL bulunamadı. ROT13 sonucu aşağıda.','Base64, hex ýa-da URL tapylmady. ROT13 netijesi aşakda.'));
+try{R.unshift([jwtd(s),['jwt']]);durum('');}catch(e){}
+$('os').append(el('p',L('Entropi: ','Entropiýa: ')+entropi(s).toFixed(2)+L(' bit/karakter',' bit/nyşan')));
 R.push([rot(s),['rot']]);
 for(const [c,y] of R){const k=el('div');k.className='k';const b=el('button',L('Bunu kullan','Şuny ulan'));
 b.onclick=()=>{zincir=[...y];ciz();calistir();$('c').scrollIntoView();};
