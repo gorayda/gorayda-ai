@@ -1,0 +1,23 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gorayda</title>
+<style>body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}
+input,textarea,button,select{font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:10px;padding:10px;min-height:44px;box-sizing:border-box;width:100%;margin:4px 0}textarea{min-height:110px}
+pre{white-space:pre-wrap;word-break:break-word}mark{background:#2a6fdb;color:#fff}canvas{display:block;margin:8px auto;max-width:100%}</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1>
+<select id="h"></select><input id="k" autocapitalize="off" spellcheck="false"><textarea id="g" maxlength="100000"></textarea><button id="ara"></button><p id="d" role="status"></p><pre id="c"></pre>
+
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,$=i=>document.getElementById(i),durum=t=>$('d').textContent=t;
+$('geri').textContent=L('Geri','Yza');$('bas').textContent=L('Regex testi (metinde kalıp arama)','Regex barlagy (tekstde nusga gözlemek)');
+const H=[[L('Hazır kalıp seç','Taýýar nusga saýla'),''],[L('Telefon numarası','Telefon belgisi'),'\\+?\\d[\\d ()-]{5,}\\d'],['E-mail','[\\w.+-]+@[\\w-]+\\.[\\w.-]+'],['Link','https?://\\S+'],[L('Sayılar','Sanlar'),'\\d+']];
+$('h').append(...H.map(x=>new Option(x[0],x[1])));$('h').onchange=()=>{$('k').value=$('h').value;};
+$('k').placeholder=L('Kalıp, ör. \\d+','Nusga, meselem \\d+');$('g').placeholder=L('Metni buraya yapıştırın','Teksti şu ýere goýuň');$('ara').textContent=L('Ara','Gözle');
+const KOD=`onmessage=e=>{const[k,m]=e.data;const r=new RegExp(k,'giu'),R=[];let x;while(R.length<500&&(x=r.exec(m))){if(!x[0]){r.lastIndex+=m.codePointAt(r.lastIndex)>65535?2:1;continue;}R.push([x.index,x[0]]);}postMessage(R);}`;
+const adres=URL.createObjectURL(new Blob([KOD],{type:'text/javascript'}));let w,z;
+$('ara').onclick=()=>{if(w)w.terminate();clearTimeout(z);$('c').replaceChildren();const k=$('k').value,m=$('g').value;if(!k||!m)return durum(L('Kalıp ve metin gerekli.','Nusga we tekst gerek.'));
+try{new RegExp(k,'giu');}catch(e){return durum(L('Kalıp hatalı.','Nusga ýalňyş.'));}
+w=new Worker(adres);durum('...');z=setTimeout(()=>{w.terminate();durum(L('Kalıp çok ağır, durduruldu.','Nusga gaty agyr, saklandy.'));},2000);
+w.onmessage=e=>{clearTimeout(z);w.terminate();let son=0;for(const[i,s]of e.data){const v=document.createElement('mark');v.textContent=s;$('c').append(m.slice(son,i),v);son=i+s.length;}$('c').append(m.slice(son));
+durum(e.data.length+L(' eşleşme',' gabat gelme')+(e.data.length===500?L(' (ilk 500)',' (ilkinji 500)'):''));};};
+</script>
+<script src="tema.js"></script><script src="hud.js"></script><script src="ortak.js"></script></body></html>

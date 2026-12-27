@@ -1,0 +1,21 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gorayda</title>
+<style>body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}
+input,textarea,button,select{font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:10px;padding:10px;min-height:44px;box-sizing:border-box;width:100%;margin:4px 0}textarea{min-height:110px}
+pre{white-space:pre-wrap;word-break:break-word}mark{background:#2a6fdb;color:#fff}canvas{display:block;margin:8px auto;max-width:100%}</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1>
+<textarea id="g" maxlength="1000"></textarea><button id="yap"></button><p id="d" role="status"></p><canvas id="c" hidden></canvas><button id="in" hidden></button>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,$=i=>document.getElementById(i),durum=t=>$('d').textContent=t;
+$('geri').textContent=L('Geri','Yza');$('bas').textContent=L('QR oluşturucu','QR ýasaýjy');
+$('g').placeholder=L('Yazı veya link','Tekst ýa-da link');$('yap').textContent=L('QR yap','QR et');$('in').textContent=L('Resmi indir','Suraty ýükle');
+$('g').oninput=()=>{$('c').hidden=$('in').hidden=true;durum('');};
+$('yap').onclick=()=>{$('c').hidden=$('in').hidden=true;const s=$('g').value;if(!s)return durum(L('Önce bir şey yazın.','Ilki bir zat ýazyň.'));
+if(typeof qrcode==='undefined')return durum(L('Kütüphane yüklenemedi; sayfayı yenileyin.','Kitaphana ýüklenmedi; sahypany täzeläň.'));
+try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(s,'Byte');q.make();
+const n=q.getModuleCount(),b=Math.max(4,Math.floor(560/(n+8))),c=$('c');c.width=c.height=(n+8)*b;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.width);g.fillStyle='#000';
+for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*b,(y+4)*b,b,b);c.hidden=$('in').hidden=false;durum('');}catch(e){durum(L('Yazı QR için çok uzun.','Tekst QR üçin gaty uzyn.'));}};
+$('in').onclick=()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gorayda-qr.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);});
+</script>
+<script src="tema.js"></script><script src="hud.js"></script><script src="ortak.js"></script></body></html>
