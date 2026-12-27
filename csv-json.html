@@ -1,1 +1,26 @@
-<!doctype html><meta charset=utf-8><title>csv-json.html</title><body style="background:#111;color:#eee;font:16px sans-serif;padding:16px"><h3>csv-json.html</h3><textarea id=i rows=8 style="width:100%"></textarea><button id=ex type=button>Ornek</button><button id=b>Calistir</button><button id=cl type=button>Temizle</button><button id=cp type=button>Kopyala</button><pre id=o></pre><button id=dl type=button>Indir</button><script>b.onclick=()=>{const r=i.value.trim().split(/\r?\n/).filter(Boolean).map(x=>(x.match(/("[^"]*"|[^,]+)/g)||[]).map(c=>c.replace(/^"|"$/g,"").trim()));if(r.length<2){o.textContent="bos";return;}const h=r[0];o.textContent=JSON.stringify(r.slice(1).map(x=>Object.fromEntries(h.map((k,n)=>[k,x[n]||""]))),null,2);};ex.onclick=()=>{i.value="ad,not\\n\"Ali, Veli\",90";b.click();};cl.onclick=()=>{i.value="";o.textContent="";};cp.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(o.textContent||o.innerText||"");dl.onclick=()=>{const raw=false?o.innerHTML:o.textContent;const b=new Blob([raw],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="csv-json.json";a.click();};</script>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gorayda</title><style>body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}textarea,input,select,button{font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:10px;padding:8px;min-height:44px;box-sizing:border-box;margin:3px 0}textarea,input[type=file]{width:100%}textarea{min-height:130px}pre{white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto}svg{display:block;max-width:100%;height:auto}</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1><input type="file" id="f"><textarea id="i"></textarea>
+<button id="ex"></button> <button id="b"></button> <button id="cp"></button> <button id="dl"></button><p id="d" role="status"></p><pre id="o"></pre>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,$=i=>document.getElementById(i),durum=t=>$('d').textContent=t;let son='';
+$('geri').textContent=L('Geri','Yza');$('ex').textContent=L('Örnek','Mysal');$('b').textContent=L('Çalıştır','Işlet');$('cp').textContent=L('Kopyala','Göçür');$('dl').textContent=L('İndir','Ýükle');
+function csv(s){s=s.replace(/^\uFEFF/,'');const ilk=s.split('\n')[0],a=[',',';','\t'].sort((x,y)=>ilk.split(y).length-ilk.split(x).length)[0],R=[];let r=[],h='',q=false;
+for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'){if(s[i+1]==='"'){h+='"';i++;}else q=false;}else h+=c;}
+else if(c==='"'&&!h)q=true;else if(c===a){r.push(h);h='';}else if(c==='\n'){r.push(h);R.push(r);r=[];h='';}else if(c!=='\r')h+=c;}
+if(q)throw L('Kapanmamış tırnak var.','Ýapylmadyk dyrnak bar.');if(h||r.length){r.push(h);R.push(r);}return Object.assign(R,{ayr:a});}
+function calis(){son='';$('o').textContent='';durum('');const s=$('i').value;if(!s.trim())return durum(L('Önce yazı girin.','Ilki tekst giriziň.'));
+if(s.length>2e6)return durum(L('Metin çok uzun.','Tekst gaty uzyn.'));try{yap(s);}catch(e){son='';$('o').textContent='';durum(typeof e==='string'?e:L('İşlenemedi; girişi kontrol edin.','Işlenmedi; girizeni barlaň.'));}}
+const yaz=t=>{son=t;$('o').textContent=t;};
+$('b').onclick=calis;$('ex').onclick=()=>{$('i').value=ORNEK;calis();};
+$('f').onchange=async()=>{const f=$('f').files[0];if(!f)return;if(f.size>2e6)return durum(L('Sınır 2 MB.','Çäk 2 MB.'));$('i').value=await f.text();calis();};
+$('cp').onclick=()=>son&&navigator.clipboard.writeText(son).then(()=>durum(L('Kopyalandı.','Göçürildi.')));
+$('dl').onclick=()=>{if(!son)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([son]));a.download=ADI();a.click();};
+$('bas').textContent=L('CSV ve JSON çevirici','CSV we JSON öwrüji');const ORNEK='ad,not\n"Ali, Veli",90';
+let ad='sonuc.json';const ADI=()=>ad;
+function yap(s){if(/^\s*[\[{]/.test(s)){let j=JSON.parse(s);if(!Array.isArray(j))j=[j];if(!j.every(x=>x&&typeof x==='object'))throw L('Nesne listesi gerekli.','Obýekt sanawy gerek.');
+const k=[...new Set(j.flatMap(Object.keys))],q=v=>{v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+ad='sonuc.csv';return yaz([k,...j.map(o=>k.map(n=>o[n]))].map(r=>r.map(q).join(',')).join('\n'));}
+const [h,...R]=csv(s);if(!R.length)throw L('Başlık ve en az bir satır gerekli.','Sözbaşy we azyndan bir setir gerek.');ad='sonuc.json';
+yaz(JSON.stringify(R.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,n)=>[k,r[n]??'']))),null,2));}
+</script><script src="ortak.js"></script></body></html>
