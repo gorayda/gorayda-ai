@@ -1,0 +1,70 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda Çözücü</title>
+<style>
+body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}
+a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}h2{font-size:17px;margin:22px 0 6px}
+textarea,button,select{font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:10px;padding:10px;min-height:44px;box-sizing:border-box}
+textarea{width:100%;min-height:100px}select{width:100%}button{margin:4px 4px 0 0}
+.k{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:10px;margin:8px 0}
+pre{white-space:pre-wrap;word-break:break-all;margin:6px 0;max-height:240px;overflow:auto}
+</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1>
+<textarea id="g"></textarea>
+<button id="oto"></button><div id="os"></div>
+<h2 id="zb"></h2><select id="is"></select><div id="zl"></div>
+<button id="cal"></button><button id="sil"></button><button id="pay"></button>
+<div class="k"><pre id="c"></pre><button id="kop"></button></div>
+<p id="d" role="status"></p>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,$=i=>document.getElementById(i),SINIR=100000;
+const bayt=s=>new TextEncoder().encode(s);
+const metin=a=>new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(a));
+const b64d=s=>{s=s.replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/');if(!/^[A-Za-z0-9+\/]+={0,2}$/.test(s)||s.replace(/=+$/,'').length%4==1)throw 0;return metin([...atob(s)].map(c=>c.charCodeAt(0)));};
+const b64e=s=>{let r='';for(const x of bayt(s))r+=String.fromCharCode(x);return btoa(r);};
+const hexd=s=>{s=s.replace(/0x|[\s:,]/gi,'');if(!s||s.length%2||/[^0-9a-f]/i.test(s))throw 0;return metin(s.match(/../g).map(x=>parseInt(x,16)));};
+const hexe=s=>[...bayt(s)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const rot=s=>s.replace(/[a-z]/gi,c=>{const a=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-a+13)%26+a);});
+const OP={b64d:['Base64 çöz','Base64 çöz',b64d],b64e:['Base64 yap','Base64 et',b64e],hexd:['Hex çöz','Hex çöz',hexd],hexe:['Hex yap','Hex et',hexe],
+urld:['URL çöz','URL çöz',s=>decodeURIComponent(s)],urle:['URL yap','URL et',s=>encodeURIComponent(s)],rot:['ROT13','ROT13',rot]};
+const ad=k=>OP[k][tm?1:0];
+const okunur=s=>s.length>0&&!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/.test(s);
+function otomatik(ilk){const R=[],gor=new Set([ilk]);let sira=[[ilk,[]]];
+for(let k=0;k<3;k++){const yeni=[];for(const [s,yol] of sira)for(const o of ['b64d','hexd','urld']){
+let c;try{c=OP[o][2](s.trim());}catch(e){continue;}
+if(c===s.trim()||gor.has(c)||!okunur(c))continue;gor.add(c);const y=[...yol,o];R.push([c,y]);yeni.push([c,y]);}sira=yeni;}
+return R;}
+let zincir=[];
+const durum=t=>$('d').textContent=t;
+const girdi=()=>{const s=$('g').value;if(!s){durum(L('Önce metin yazın.','Ilki tekst ýazyň.'));return null;}
+if(s.length>SINIR){durum(L('Metin çok uzun. Sınır 100 000 karakter.','Tekst gaty uzyn. Çäk 100 000 nyşan.'));return null;}durum('');return s;};
+const el=(t,y)=>{const e=document.createElement(t);if(y!==undefined)e.textContent=y;return e;};
+function ciz(){$('zl').replaceChildren(...zincir.map((o,i)=>{const b=el('button',(i+1)+'. '+ad(o)+'  ×');b.onclick=()=>{zincir.splice(i,1);ciz();};return b;}));}
+function calistir(){$('c').textContent='';let s=girdi();if(s===null)return;
+if(!zincir.length)return durum(L('Listeden işlem ekleyin.','Sanawdan amal goşuň.'));
+for(let i=0;i<zincir.length;i++){try{s=OP[zincir[i]][2](s);}catch(e){return durum((i+1)+'. '+ad(zincir[i])+': '+L('bu metne uygulanamadı.','bu tekste ulanyp bolmady.'));}
+if(s.length>SINIR*8)return durum(L('Sonuç çok büyüdü.','Netije gaty ulaldy.'));}
+$('c').textContent=s;}
+const kopyala=t=>navigator.clipboard.writeText(t).then(()=>durum(L('Kopyalandı.','Göçürildi.')),()=>durum(L('Kopyalanamadı: ','Göçürip bolmady: ')+t));
+$('oto').onclick=()=>{$('os').replaceChildren();const s=girdi();if(s===null)return;
+const R=otomatik(s);
+if(!R.length)durum(L('Base64, hex veya URL bulunamadı. ROT13 sonucu aşağıda.','Base64, hex ýa-da URL tapylmady. ROT13 netijesi aşakda.'));
+R.push([rot(s),['rot']]);
+for(const [c,y] of R){const k=el('div');k.className='k';const b=el('button',L('Bunu kullan','Şuny ulan'));
+b.onclick=()=>{zincir=[...y];ciz();calistir();$('c').scrollIntoView();};
+k.append(el('b',y.map(ad).join(' + ')),el('pre',c.slice(0,2000)),b);$('os').append(k);}};
+$('is').onchange=()=>{const o=$('is').value;if(o&&zincir.length<8){zincir.push(o);ciz();}$('is').value='';};
+$('cal').onclick=calistir;
+$('sil').onclick=()=>{zincir=[];ciz();$('c').textContent='';durum('');};
+$('pay').onclick=()=>{if(!zincir.length)return durum(L('Önce işlem ekleyin.','Ilki amal goşuň.'));
+kopyala(location.href.split('#')[0]+'#r='+zincir.join(','));};
+$('kop').onclick=()=>{if($('c').textContent)kopyala($('c').textContent);};
+function oku(){const m=location.hash.match(/^#r=([a-z0-9,]+)$/);if(m){zincir=m[1].split(',').filter(o=>Object.hasOwn(OP,o)).slice(0,8);ciz();}}
+for(const [i,t] of [['geri',L('Geri','Yza')],['bas',L('Kod çözücü','Kod çözüji')],['zb',L('İşlem zinciri','Amal zynjyry')],['oto',L('Otomatik çöz','Awtomatik çöz')],['cal',L('Zinciri çalıştır','Zynjyry işlet')],['sil',L('Temizle','Arassala')],['pay',L('Zincir linkini kopyala','Zynjyr linkini göçür')],['kop',L('Sonucu kopyala','Netijäni göçür')]])$(i).textContent=t;
+$('g').placeholder=L('Metni buraya yapıştırın','Teksti şu ýere goýuň');
+$('is').append(new Option(L('İşlem ekle','Amal goş'),''),...Object.keys(OP).map(k=>new Option(ad(k),k)));
+oku();onhashchange=oku;
+</script>
+<script src="ortak.js"></script>
+</body></html>
