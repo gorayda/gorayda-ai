@@ -26,4 +26,5 @@ const [h,...R]=csv(s);if(!R.length)throw L('Başlık ve en az bir satır gerekli
 yaz(JSON.stringify(R.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,n)=>[k,r[n]??'']))),null,2));}
 </script><script src="tema.js"></script>
 <script src="hud.js"></script>
+<section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">CSV ve JSON çevirici</h2><p style="margin:0">CSV’yi JSON’a, JSON’u CSV’ye çevirir. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">CSV we JSON öwrüji</h2><p lang="tk" style="margin:0">CSV-ni JSON-a, JSON-y CSV-e öwürýär. Mugt, brauzerde işleýär.</p></section>
 <script src="ortak.js"></script></body></html>

@@ -23,4 +23,5 @@ function yap(s){const R=csv(s),g=new Set(),C=[];for(const r of R){const t=r.map(
 C.push(t.map(x=>x.includes(R.ayr)||/["\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x).join(R.ayr));}yaz(C.join('\n'));durum((R.length-C.length)+L(' satır silindi.',' setir pozuldy.'));}
 </script><script src="tema.js"></script>
 <script src="hud.js"></script>
+<section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">CSV temizleme</h2><p style="margin:0">Boş ve tekrar eden satırları siler. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">CSV arassalamak</h2><p lang="tk" style="margin:0">Boş we gaýtalanýan setirleri pozýar. Mugt, brauzerde işleýär.</p></section>
 <script src="ortak.js"></script></body></html>

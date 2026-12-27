@@ -30,4 +30,5 @@ w=new Worker(adres);durum('...');z=setTimeout(()=>{w.terminate();durum(L('Kalıp
 w.onmessage=e=>{clearTimeout(z);w.terminate();let son=0;for(const[i,s]of e.data){const v=document.createElement('mark');v.textContent=s;$('c').append(m.slice(son,i),v);son=i+s.length;}$('c').append(m.slice(son));
 durum(e.data.length+L(' eşleşme',' gabat gelme')+(e.data.length===500?L(' (ilk 500)',' (ilkinji 500)'):''));ikinciYol(k,m,e.data);};w.postMessage([k,m]);};
 </script>
-<script src="tema.js"></script><script src="hud.js"></script><script src="ortak.js"></script></body></html>
+<script src="tema.js"></script><script src="hud.js"></script><section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">Metinde kalıp arama</h2><p style="margin:0">Metinden telefon, e-mail, link ve sayıları bulur. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">Tekstde nusga gözlemek</h2><p lang="tk" style="margin:0">Tekstden telefon, e-mail, link we sanlary tapýar. Mugt, brauzerde işleýär.</p></section>
+<script src="ortak.js"></script></body></html>

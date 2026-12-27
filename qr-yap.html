@@ -19,4 +19,5 @@ const n=q.getModuleCount(),b=Math.max(4,Math.floor(560/(n+8))),c=$('c');c.width=
 for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*b,(y+4)*b,b,b);c.hidden=$('in').hidden=false;durum('');}catch(e){durum(L('Yazı QR için çok uzun.','Tekst QR üçin gaty uzyn.'));}};
 $('in').onclick=()=>$('c').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gorayda-qr.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);});
 </script>
-<script src="tema.js"></script><script src="hud.js"></script><script src="ortak.js"></script></body></html>
+<script src="tema.js"></script><script src="hud.js"></script><section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">QR kod oluşturma</h2><p style="margin:0">Yazı veya linki QR koda çevirir. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">QR kod ýasamak</h2><p lang="tk" style="margin:0">Teksti ýa-da linki QR koda öwürýär. Mugt, brauzerde işleýär.</p></section>
+<script src="ortak.js"></script></body></html>
