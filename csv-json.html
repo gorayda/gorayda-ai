@@ -23,4 +23,6 @@ const k=[...new Set(j.flatMap(Object.keys))],q=v=>{v=v==null?'':typeof v==='obje
 ad='sonuc.csv';return yaz([k,...j.map(o=>k.map(n=>o[n]))].map(r=>r.map(q).join(',')).join('\n'));}
 const [h,...R]=csv(s);if(!R.length)throw L('Başlık ve en az bir satır gerekli.','Sözbaşy we azyndan bir setir gerek.');ad='sonuc.json';
 yaz(JSON.stringify(R.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(h.map((k,n)=>[k,r[n]??'']))),null,2));}
-</script><script src="ortak.js"></script></body></html>
+</script><script src="tema.js"></script>
+<script src="hud.js"></script>
+<script src="ortak.js"></script></body></html>

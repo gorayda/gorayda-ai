@@ -22,4 +22,6 @@ function yap(s){s=s.replace(/^\uFEFF/,'').replace(/\r/g,'').trim();if(!s.include
 const vtt=s.startsWith('WEBVTT'),B=s.split(/\n{2,}/).filter(b=>b.includes('-->')).map((b,i)=>{const x=b.split('\n'),k=x.findIndex(y=>y.includes('-->'));
 const z=x[k].split('-->').map(p=>{const m=p.trim().split(/\s+/)[0].split(/[:,.]/);if(m.length===3)m.unshift('00');return m[0].padStart(2,'0')+':'+m[1]+':'+m[2]+(vtt?',':'.')+m[3];}).join(' --> ');
 return (vtt?(i+1)+'\n':'')+[z,...x.slice(k+1)].join('\n');});ad=vtt?'altyazi.srt':'altyazi.vtt';yaz((vtt?'':'WEBVTT\n\n')+B.join('\n\n')+'\n');}
-</script><script src="ortak.js"></script></body></html>
+</script><script src="tema.js"></script>
+<script src="hud.js"></script>
+<script src="ortak.js"></script></body></html>

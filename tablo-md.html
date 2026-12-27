@@ -21,4 +21,6 @@ const ADI=()=>'tablo.md';
 function yap(s){const R=csv(s).filter(r=>r.some(x=>x.trim())),n=Math.max(...R.map(r=>r.length));
 const c=r=>'| '+Array.from({length:n},(_,i)=>(r[i]||'').trim().replace(/\|/g,'\\|').replace(/\n/g,'<br>')).join(' | ')+' |';
 yaz([c(R[0]),'|'+' --- |'.repeat(n),...R.slice(1).map(c)].join('\n'));}
-</script><script src="ortak.js"></script></body></html>
+</script><script src="tema.js"></script>
+<script src="hud.js"></script>
+<script src="ortak.js"></script></body></html>

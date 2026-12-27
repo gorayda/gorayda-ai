@@ -20,4 +20,6 @@ $('bas').textContent=L('CSV temizleme','CSV arassalamak');const ORNEK='ad,yas\n\
 const ADI=()=>'temiz.csv';
 function yap(s){const R=csv(s),g=new Set(),C=[];for(const r of R){const t=r.map(x=>x.trim());if(!t.some(Boolean))continue;const k=JSON.stringify(t);if(g.has(k))continue;g.add(k);
 C.push(t.map(x=>x.includes(R.ayr)||/["\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x).join(R.ayr));}yaz(C.join('\n'));durum((R.length-C.length)+L(' satır silindi.',' setir pozuldy.'));}
-</script><script src="ortak.js"></script></body></html>
+</script><script src="tema.js"></script>
+<script src="hud.js"></script>
+<script src="ortak.js"></script></body></html>
