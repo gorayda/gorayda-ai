@@ -31,4 +31,6 @@ S=yeni;durum('');ciz();}catch(e){if(b===is)HATA();}};
 $('yap').onclick=async()=>{try{const P=PDFLib,a=await P.PDFDocument.load(veri),y=await P.PDFDocument.create(),k=await y.copyPages(a,S.map(s=>s.n));
 k.forEach((p,i)=>{p.setRotation(P.degrees((p.getRotation().angle+S[i].don)%360));y.addPage(p);});ver(await y.save(),'-duzen.pdf');}catch(e){HATA();}};
 </script>
+<script src="tema.js"></script>
+<script src="hud.js"></script>
 <script src="ortak.js"></script></body></html>
