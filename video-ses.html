@@ -1,0 +1,77 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda Videodan Ses</title>
+<style>
+body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}
+a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}
+.k{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:12px;margin:10px 0;word-break:break-word}
+input{width:100%;min-height:44px;box-sizing:border-box}audio{width:100%}
+#in{display:inline-block;padding:12px;border:1px solid #2a6fdb;border-radius:10px;background:#06122e;text-decoration:none}
+</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1><p id="ac"></p>
+<div class="k"><input type="file" id="f" accept="video/mp4,.mp4,.m4v,.mov"></div>
+<p id="d" role="status"></p>
+<div id="son" hidden><audio id="au" controls></audio><p><a id="in"></a></p></div>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,SINIR=1024**3;
+const tip=(a,o)=>String.fromCharCode(a[o],a[o+1],a[o+2],a[o+3]);
+const u32=(a,o)=>new DataView(a.buffer,a.byteOffset+o,4).getUint32(0);
+const u64=(a,o)=>u32(a,o)*4294967296+u32(a,o+4);
+function kutular(a){const R=[];let o=0;while(o+8<=a.length){let n=u32(a,o),b=8;if(n===1){n=u64(a,o+8);b=16;}else if(!n)n=a.length-o;
+if(n<b||o+n>a.length)throw'bozuk';R.push({t:tip(a,o+4),tum:a.subarray(o,o+n),ic:a.subarray(o+b,o+n)});o+=n;}return R;}
+const bul=(a,t)=>kutular(a).find(x=>x.t===t);
+function kutu(t,parcalar){const n=8+parcalar.reduce((s,p)=>s+p.length,0),r=new Uint8Array(n);new DataView(r.buffer).setUint32(0,n);
+for(let i=0;i<4;i++)r[4+i]=t.charCodeAt(i);let o=8;for(const p of parcalar){r.set(p,o);o+=p.length;}return r;}
+async function cikar(f){
+let o=0,moov;
+while(o+8<=f.size){const h=new Uint8Array(await f.slice(o,o+16).arrayBuffer());let n=u32(h,0),b=8;const t=tip(h,4);
+if(n===1){n=u64(h,8);b=16;}else if(!n)n=f.size-o;if(n<b)throw'bozuk';
+if(t==='moof')throw'parcali';
+if(t==='moov'){if(n>50e6)throw'buyuk';moov=new Uint8Array(await f.slice(o+b,o+n).arrayBuffer());}o+=n;}
+if(!moov)throw'mp4degil';
+if(bul(moov,'mvex'))throw'parcali';
+const trak=kutular(moov).filter(x=>x.t==='trak').find(x=>{const m=bul(x.ic,'mdia'),h=m&&bul(m.ic,'hdlr');return h&&tip(h.ic,8)==='soun';});
+if(!trak)throw'sesyok';
+const mdia=bul(trak.ic,'mdia'),minf=bul(mdia.ic,'minf'),stbl=bul(minf.ic,'stbl');
+const stsz=bul(stbl.ic,'stsz'),stsc=bul(stbl.ic,'stsc'),es=bul(stbl.ic,'stco'),co=es||bul(stbl.ic,'co64');
+if(!stsz||!stsc||!co)throw'bozuk';
+const sabit=u32(stsz.ic,4),say=u32(stsz.ic,8),parca=u32(co.ic,4),gir=u32(stsc.ic,4),P=[];let s=0,g=0;
+if(!parca||!say)throw'bozuk';
+for(let c=0;c<parca;c++){while(g+1<gir&&u32(stsc.ic,8+(g+1)*12)<=c+1)g++;
+const adet=u32(stsc.ic,8+g*12+4);let boy=0;
+for(let i=0;i<adet&&s<say;i++,s++)boy+=sabit||u32(stsz.ic,12+s*4);
+const yer=es?u32(co.ic,8+c*4):u64(co.ic,8+c*8);if(yer+boy>f.size)throw'bozuk';P.push([yer,boy]);}
+const toplam=P.reduce((t,p)=>t+p[1],0);if(toplam>4e9)throw'buyuk';
+const tablo=new Uint8Array(8+parca*4),tv=new DataView(tablo.buffer);tv.setUint32(4,parca);
+const degis=(ic,t,yeni)=>kutular(ic).map(x=>x.t===t?yeni:x.tum);
+const yStbl=kutu('stbl',kutular(stbl.ic).map(x=>x===undefined?x:(x.t==='stco'||x.t==='co64')?kutu('stco',[tablo]):x.tum));
+const yMinf=kutu('minf',degis(minf.ic,'stbl',yStbl)),yMdia=kutu('mdia',degis(mdia.ic,'minf',yMinf));
+const yTrak=kutu('trak',kutular(trak.ic).filter(x=>x.t!=='tref').map(x=>x.t==='mdia'?yMdia:x.tum));
+const mvhd=bul(moov,'mvhd');if(!mvhd)throw'bozuk';
+const yMoov=kutu('moov',[mvhd.tum,yTrak]);
+const ftyp=kutu('ftyp',[new TextEncoder().encode('M4A \0\0\0\0M4A mp42isom')]);
+const mb=new Uint8Array(8);new DataView(mb.buffer).setUint32(0,toplam+8);mb.set([109,100,97,116],4);
+// yMoov kopyadir: stco yerini bulup yeni adresleri yaz
+const ara=(a,yol)=>yol.reduce((x,t)=>bul(x,t).ic,a);
+const hedef=ara(yMoov.subarray(8),['trak','mdia','minf','stbl','stco']);
+const hv=new DataView(hedef.buffer,hedef.byteOffset);let yer=ftyp.length+yMoov.length+8;
+P.forEach((p,i)=>{hv.setUint32(8+i*4,yer);yer+=p[1];});
+const dil=[];for(const [a,n] of P){const son=dil[dil.length-1];if(son&&son[1]===a)son[1]+=n;else dil.push([a,a+n]);}
+return new Blob([ftyp,yMoov,mb,...dil.map(([a,b])=>f.slice(a,b))],{type:'audio/mp4'});}
+const HATA={mp4degil:L('Bu dosya MP4 değil.','Bu faýl MP4 däl.'),sesyok:L('Videoda ses yok.','Wideoda ses ýok.'),
+parcali:L('Bu parçalı MP4; henüz desteklenmiyor.','Bu bölekli MP4; heniz goldanylmaýar.'),buyuk:L('Dosya çok büyük.','Faýl gaty uly.'),bozuk:L('Dosya okunamadı; bozuk olabilir.','Faýl okalmady; zaýa bolmagy mümkin.')};
+let url;
+$=i=>document.getElementById(i);
+$('f').onchange=async()=>{const f=$('f').files[0];$('son').hidden=true;$('d').textContent='';if(url)URL.revokeObjectURL(url);url=null;if(!f)return;
+if(f.size>SINIR)return $('d').textContent=L('Sınır 1 GB.','Çäk 1 GB.');
+$('d').textContent=L('Hazırlanıyor...','Taýýarlanýar...');
+try{const b=await cikar(f);url=URL.createObjectURL(b);$('au').src=url;$('in').href=url;$('in').download=f.name.replace(/\.[^.]*$/,'')+'.m4a';
+$('son').hidden=false;$('d').textContent=L('Hazır: ','Taýýar: ')+(b.size/1048576).toFixed(2)+' MB';}
+catch(e){$('d').textContent=HATA[e]||HATA.bozuk;}};
+$('geri').textContent=L('Geri','Yza');$('bas').textContent=L('Videodan sesi çıkar','Wideodan sesi aýyr');
+$('ac').textContent=L('MP4 seçin. Ses M4A olarak, yeniden kodlanmadan alınır. Dosya telefonunuzdan çıkmaz.','MP4 saýlaň. Ses M4A görnüşinde, gaýtadan kodlanman alynýar. Faýl telefonyňyzdan çykmaýar.');
+$('in').textContent=L('M4A indir','M4A ýükle');
+</script>
+<script src="ortak.js"></script>
+</body></html>
