@@ -19,7 +19,7 @@ const T={
 'ses-birlestir':async()=>{ver([wav(),'1.wav','audio/wav'],[wav(),'2.wav','audio/wav']);$('gc').value='0';$('yap').click();await ol(hazir);if((await cikti()).length<10000)throw Error('MP3 çok küçük');},
 'pdf-form':async()=>{await ol(()=>w.PDFLib,30);const p=await w.PDFLib.PDFDocument.create();p.getForm().createTextField('ad').addToPage(p.addPage());ver([await p.save(),'a.pdf','application/pdf']);await ol(()=>!$('yap').hidden,20);$('li').querySelector('input').value='ň ž ý ä ş';$('yap').click();await ol(hazir);},
 'pdf-duzen':async()=>{await ol(()=>w.PDFLib,30);const p=await w.PDFLib.PDFDocument.create();for(let i=0;i<3;i++)p.addPage(w.JSON.parse('[200,300]')).drawText('s'+i);ver([await p.save(),'a.pdf','application/pdf']);await ol(()=>$('li').children.length===3);
-[...$('li').children[0].querySelectorAll('button')].pop().click();$('yap').click();await ol(hazir);if((await w.PDFLib.PDFDocument.load(await cikti())).getPageCount()!==2)throw Error('sayfa sayısı yanlış');}};
+[...$('li').children[0].querySelectorAll('button')].pop().click();$('yap').click();await ol(hazir);if((await w.PDFLib.PDFDocument.load(new w.Uint8Array(await cikti()))).getPageCount()!==2)throw Error('sayfa sayısı yanlış');}};
 (async()=>{let n=0,s=0;for(const [ad,f] of Object.entries(T)){const p=document.createElement('p');p.textContent=ad+': deneniyor';document.getElementById('l').append(p);
 try{await ac(ad);await f();p.textContent=ad+': tamam';p.style.color='#6f9';}catch(e){s++;p.textContent=ad+': SORUN - '+(e&&e.message||e);p.style.color='#f66';}n++;}
 document.getElementById('o').textContent='BİTTİ '+n+'  SORUN '+s;})();
