@@ -213,6 +213,12 @@ function anaEkran(){
     const ham=inp.value.trim();if(!ham)return;
     inp.value='';
     const uMsg={kim:'u',metin:ham};gecmis.push(uMsg);balonuCiz(uMsg);
+    const KUFUR=/^(amk|aq|amq|piç|göt|götveren|ibne|gavat|salak|aptal|gerizekalı|yalancı|samsyk|sikim|sikeyim|hassiktir|(orospu|siktir|yarra|amcık|pezevenk|şerefsiz)\p{L}*)$/u;
+    if(ham.toLocaleLowerCase('tr').split(/[^\p{L}]+/u).some(w=>KUFUR.test(w))||/hadi lan/i.test(ham)){
+      let tmd=false;try{tmd=localStorage.getItem('dil')==='tm';}catch(e){}
+      const R=tmd?['Agzyňy ýygna! Adam ýaly sora, adam ýaly jogap bereýin.','Haý, ýuwaş! Sögünmek aňsat. Derdiň näme, şony aýt.','Boldy indi! Bu gep bilen iş bitmez. Soragyňy ýaz.']
+        :['Ağzını topla lan! Adam gibi sor, adam gibi cevap vereyim.','Yavaş gel bakalım. Sövmek kolay, derdin ne onu söyle.','Çüş artık! Bu ağızla iş yürümez. Sorunu yaz.'];
+      const kMsg={kim:'b',metin:R[Math.floor(Math.random()*R.length)],es:[]};gecmis.push(kMsg);balonuCiz(kMsg);window.scrollTo(0,document.body.scrollHeight);return;}
     const q=tr(ham.replace(/(^|\s)1\s*\.\s*(?=d[uü]nya)/i,'$1birinci ').replace(/(^|\s)2\s*\.\s*(?=d[uü]nya)/i,'$1ikinci '));
     const kelimeler=q.split(/\s+/).filter(w=>w.length>2);
     if(!sozluk.length){try{sozluk=await getir('sozluk.json');}catch(e){}}
