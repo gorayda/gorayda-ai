@@ -18,6 +18,6 @@ $('ara').onclick=()=>{if(w)w.terminate();clearTimeout(z);$('c').replaceChildren(
 try{new RegExp(k,'giu');}catch(e){return durum(L('Kalıp hatalı.','Nusga ýalňyş.'));}
 w=new Worker(adres);durum('...');z=setTimeout(()=>{w.terminate();durum(L('Kalıp çok ağır, durduruldu.','Nusga gaty agyr, saklandy.'));},2000);
 w.onmessage=e=>{clearTimeout(z);w.terminate();let son=0;for(const[i,s]of e.data){const v=document.createElement('mark');v.textContent=s;$('c').append(m.slice(son,i),v);son=i+s.length;}$('c').append(m.slice(son));
-durum(e.data.length+L(' eşleşme',' gabat gelme')+(e.data.length===500?L(' (ilk 500)',' (ilkinji 500)'):''));};};
+durum(e.data.length+L(' eşleşme',' gabat gelme')+(e.data.length===500?L(' (ilk 500)',' (ilkinji 500)'):''));};w.postMessage([k,m]);};
 </script>
 <script src="tema.js"></script><script src="hud.js"></script><script src="ortak.js"></script></body></html>
