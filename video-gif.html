@@ -1,0 +1,72 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda Videodan GIF</title>
+<style>
+body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}
+a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}video,img{max-width:100%;max-height:50vh}
+.k{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:12px;margin:10px 0}
+input,select,button{font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:10px;padding:8px;min-height:44px;box-sizing:border-box}
+#f{width:100%}input[type=number]{width:90px}label{display:inline-block;margin:4px 8px 4px 0}
+#in{display:inline-block;padding:12px;border:1px solid #2a6fdb;border-radius:10px;background:#06122e;text-decoration:none}
+</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1><p id="ac"></p>
+<div class="k"><input type="file" id="f" accept="video/*"></div>
+<div id="ay" hidden><video id="v" controls muted playsinline preload="auto"></video><p>
+<label><span id="l1"></span> <input type="number" id="t0" value="0" min="0" step="0.1"></label>
+<label><span id="l2"></span> <input type="number" id="sn" value="3" min="0.5" max="10" step="0.5"></label>
+<label><span id="l3"></span> <select id="en"><option>240</option><option selected>320</option><option>480</option></select></label>
+</p><button id="yap"></button></div>
+<p id="d" role="status"></p>
+<div id="son" hidden><img id="r" alt="GIF"><p><a id="in"></a></p></div>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t;
+const anahtar=(d,i)=>(d[i]>>3)<<10|(d[i+1]>>3)<<5|d[i+2]>>3;
+// medyan kesme: renk sayimindan 256 renk
+function palet(say){let kutu=[[...say.keys()].filter(k=>say[k])];const kn=[k=>k>>10,k=>k>>5&31,k=>k&31];
+const olc=b=>{let en=[0,0,0];kn.forEach((f,j)=>{let a=31,z=0;for(const k of b){const v=f(k);if(v<a)a=v;if(v>z)z=v;}if(z-a>en[0])en=[z-a,j,b.reduce((t,k)=>t+say[k],0)];});return {b,en};};
+kutu=kutu.map(olc);
+while(kutu.length<256){let s=null;for(const x of kutu)if(x.en[0]&&(!s||x.en[0]*x.en[2]>s.en[0]*s.en[2]))s=x;if(!s)break;
+const f=kn[s.en[1]],b=s.b.sort((p,q)=>f(p)-f(q));let t=0,i=0;while(i<b.length-1&&(t+=say[b[i]])<s.en[2]/2)i++;i=Math.max(1,i);
+kutu.splice(kutu.indexOf(s),1,olc(b.slice(0,i)),olc(b.slice(i)));}
+const P=new Uint8Array(768);kutu.forEach((x,n)=>{kn.forEach((f,j)=>{let t=0,a=0;for(const k of x.b){t+=f(k)*say[k];a+=say[k];}P[n*3+j]=Math.round(t/a*255/31);});});
+return {P,adet:kutu.length};}
+function yakin({P,adet},onbellek,k){if(onbellek[k]>=0)return onbellek[k];const r=(k>>10)*8+4,g=(k>>5&31)*8+4,b=(k&31)*8+4;let en=0,u=1e9;
+for(let n=0;n<adet;n++){const x=(P[n*3]-r)**2+(P[n*3+1]-g)**2+(P[n*3+2]-b)**2;if(x<u){u=x;en=n;}}return onbellek[k]=en;}
+function lzw(px){const c=[];let bit=0,n=0,boy=9,sonraki=258,m=new Map(),s=px[0];
+const yaz=k=>{bit|=k<<n;n+=boy;while(n>=8){c.push(bit&255);bit>>>=8;n-=8;}};yaz(256);
+for(let i=1;i<px.length;i++){const k=px[i],a=s<<8|k,v=m.get(a);if(v!==undefined){s=v;continue;}yaz(s);
+if(sonraki<4096){m.set(a,sonraki++);if(sonraki>(1<<boy)&&boy<12)boy++;}else{yaz(256);m.clear();boy=9;sonraki=258;}s=k;}
+yaz(s);yaz(257);if(n)c.push(bit&255);
+const r=[8];for(let i=0;i<c.length;i+=255){const p=c.slice(i,i+255);r.push(p.length);for(const x of p)r.push(x);}r.push(0);return Uint8Array.from(r);}
+const iki=x=>[x&255,x>>8];
+const basi=(w,h,P)=>[Uint8Array.from([71,73,70,56,57,97,...iki(w),...iki(h),247,0,0]),P,Uint8Array.from([33,255,11,...[...'NETSCAPE2.0'].map(c=>c.charCodeAt(0)),3,1,0,0,0])];
+function kare(rgba,w,h,pl,ob,gecikme){const px=new Uint8Array(w*h);for(let i=0;i<px.length;i++)px[i]=yakin(pl,ob,anahtar(rgba,i*4));
+return [Uint8Array.from([33,249,4,4,...iki(gecikme),0,0,44,0,0,0,0,...iki(w),...iki(h),0]),lzw(px)];}
+const $=i=>document.getElementById(i),durum=t=>$('d').textContent=t,v=$('v');
+let vurl,gurl,ad='',is=0;
+const git=t=>new Promise((ok,no)=>{const z=setTimeout(no,8000);v.onseeked=()=>{clearTimeout(z);requestAnimationFrame(()=>ok());};v.currentTime=t;});
+$('f').onchange=()=>{const f=$('f').files[0];is++;$('son').hidden=true;$('ay').hidden=true;$('yap').disabled=false;durum('');if(!f)return;
+if(f.size>500*1024*1024)return durum(L('Sınır 500 MB.','Çäk 500 MB.'));
+if(vurl)URL.revokeObjectURL(vurl);vurl=URL.createObjectURL(f);ad=f.name.replace(/\.[^.]*$/,'');v.src=vurl;};
+v.onloadeddata=()=>{if(!v.videoWidth)return durum(L('Videoda görüntü yok.','Wideoda şekil ýok.'));$('ay').hidden=false;};
+v.onerror=()=>durum(L('Tarayıcı bu videoyu açamadı.','Brauzer bu wideony açyp bilmedi.'));
+$('yap').onclick=async()=>{const benim=++is,t0=Math.max(0,+$('t0').value||0),sure=Math.min(10,Math.max(.5,+$('sn').value||3));
+const son=Math.min(t0+sure,v.duration);if(!(son>t0))return durum(L('Başlangıç videonun dışında.','Başlangyç wideonyň daşynda.'));
+const w=Math.min(+$('en').value,v.videoWidth),h=Math.max(1,Math.round(w*v.videoHeight/v.videoWidth));
+if(h>960)return durum(L('Video çok uzun dikey; genişliği küçültün.','Wideo gaty uzyn; inini kiçeldiň.'));
+const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});
+const al=async t=>{await git(t);if(benim!==is)throw 0;g.drawImage(v,0,0,w,h);return g.getImageData(0,0,w,h).data;};
+$('yap').disabled=true;$('son').hidden=true;v.pause();
+try{const N=Math.max(1,Math.floor((son-t0)*10)),say=new Uint32Array(32768);
+for(let k=0;k<8;k++){durum(L('Renkler seçiliyor...','Reňkler saýlanýar...'));const d=await al(t0+(son-t0)*k/8);for(let i=0;i<d.length;i+=4)say[anahtar(d,i)]++;}
+const pl=palet(say),ob=new Int16Array(32768).fill(-1),R=basi(w,h,pl.P);
+for(let k=0;k<N;k++){durum(L('Kare ','Kadr ')+(k+1)+' / '+N);R.push(...kare(await al(t0+k/10),w,h,pl,ob,10));}
+R.push(Uint8Array.of(59));const b=new Blob(R,{type:'image/gif'});if(gurl)URL.revokeObjectURL(gurl);gurl=URL.createObjectURL(b);
+$('r').src=gurl;$('in').href=gurl;$('in').download=ad+'.gif';$('son').hidden=false;durum(L('Hazır: ','Taýýar: ')+(b.size/1048576).toFixed(2)+' MB');
+}catch(e){if(benim===is)durum(L('GIF yapılamadı. Daha kısa ya da küçük deneyin.','GIF edilmedi. Gysga ýa-da kiçi synap görüň.'));}
+if(benim===is)$('yap').disabled=false;};
+for(const [i,t] of [['geri',L('Geri','Yza')],['bas',L('Videodan GIF','Wideodan GIF')],['ac',L('En çok 10 saniye. Dosya telefonunuzdan çıkmaz.','Iň köp 10 sekunt. Faýl telefonyňyzdan çykmaýar.')],['l1',L('Başlangıç (sn)','Başlangyç (sek)')],['l2',L('Süre (sn)','Dowamlylyk (sek)')],['l3',L('Genişlik','Ini')],['yap',L('GIF yap','GIF et')],['in',L('GIF indir','GIF ýükle')]])$(i).textContent=t;
+</script>
+<script src="ortak.js"></script>
+</body></html>
