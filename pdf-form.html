@@ -1,0 +1,33 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gorayda PDF</title><style>body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}
+.k{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:10px;margin:8px 0;word-break:break-word}
+input,select,button,textarea{font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:10px;padding:8px;min-height:44px;box-sizing:border-box}
+input[type=file],input[type=text],select,textarea{width:100%}input[type=checkbox]{width:28px;height:28px}button{margin:4px 4px 0 0}canvas{display:block;max-width:100px;margin:4px 0}
+#in{display:inline-block;padding:12px;border:1px solid #2a6fdb;border-radius:10px;background:#06122e;text-decoration:none}</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1><div class="k"><input type="file" id="f" accept="application/pdf"></div><div id="li"></div><button id="yap" hidden></button><p id="d" role="status"></p><p><a id="in" hidden></a></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,$=i=>document.getElementById(i),durum=t=>$('d').textContent=t;let url,veri,ad;
+function ver(b,son){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));$('in').href=url;$('in').download=ad+son;$('in').textContent=L('PDF indir','PDF ýükle');$('in').hidden=false;durum(L('Hazır.','Taýýar.'));}
+async function sec(){const f=$('f').files[0];$('li').replaceChildren();$('in').hidden=true;$('yap').hidden=true;durum('');veri=null;if(!f)return;
+if(f.size>30*1024*1024){durum(L('Sınır 30 MB.','Çäk 30 MB.'));return;}
+if(typeof PDFLib==='undefined'){durum(L('Kütüphane yüklenemedi; sayfayı yenileyin.','Kitaphana ýüklenmedi; sahypany täzeläň.'));return;}
+ad=f.name.replace(/\.pdf$/i,'');veri=new Uint8Array(await f.arrayBuffer());return true;}
+const HATA=()=>durum(L('PDF işlenemedi. Şifreli ya da bozuk olabilir.','PDF işlenmedi. Parolly ýa-da zaýa bolmagy mümkin.'));
+$('geri').textContent=L('Geri','Yza');$('bas').textContent=L('PDF form doldurma','PDF forma doldurmak');$('yap').textContent=L('Doldur ve düzleştir','Doldur we tekizle');
+const FONT='https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans.ttf';let alan=[];
+$('f').onchange=async()=>{try{if(!await sec())return;const P=PDFLib,d=await P.PDFDocument.load(veri);alan=[];
+for(const a of d.getForm().getFields()){if(a.isReadOnly())continue;let e;
+if(a instanceof P.PDFTextField){e=document.createElement(a.isMultiline()?'textarea':'input');if(!a.isMultiline())e.type='text';e.value=a.getText()||'';const m=a.getMaxLength();if(m)e.maxLength=m;}
+else if(a instanceof P.PDFCheckBox){e=document.createElement('input');e.type='checkbox';e.checked=a.isChecked();}
+else if(a instanceof P.PDFDropdown||a instanceof P.PDFRadioGroup||a instanceof P.PDFOptionList){e=document.createElement('select');e.append(new Option('-',''),...a.getOptions().map(o=>new Option(o,o)));const s=a instanceof P.PDFRadioGroup?a.getSelected():a.getSelected()[0];e.value=s||'';}
+else continue;
+const k=document.createElement('label');k.className='k';k.style.display='block';k.append(a.getName(),document.createElement('br'),e);$('li').append(k);alan.push([a.getName(),e]);}
+if(!alan.length)return durum(L('Bu PDF’de doldurulacak form alanı yok.','Bu PDF-de dolduryljak meýdan ýok.'));$('yap').hidden=false;}catch(e){HATA();}};
+$('yap').onclick=async()=>{$('yap').disabled=true;durum(L('Hazırlanıyor...','Taýýarlanýar...'));try{const P=PDFLib,r=await fetch(FONT);if(!r.ok)throw 0;
+const d=await P.PDFDocument.load(veri);d.registerFontkit(fontkit);const yazi=await d.embedFont(await r.arrayBuffer()),form=d.getForm();
+for(const [n,e] of alan){const a=form.getField(n);if(a instanceof P.PDFTextField)a.setText(e.value);else if(a instanceof P.PDFCheckBox)e.checked?a.check():a.uncheck();else if(e.value)a.select(e.value);}
+form.updateFieldAppearances(yazi);form.flatten({updateFieldAppearances:false});ver(await d.save(),'-dolu.pdf');}
+catch(e){durum(L('Yapılamadı. İnterneti kontrol edin; yazı tipi indirilemiyor ya da form desteklenmiyor olabilir.','Edilmedi. Interneti barlaň; şrift ýüklenmedik ýa-da forma goldanylmaýan bolmagy mümkin.'));}$('yap').disabled=false;};
+</script>
+<script src="ortak.js"></script></body></html>
