@@ -1,0 +1,57 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gorayda Ses Birleştirici</title>
+<style>
+body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}
+a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}audio{width:100%}
+.k{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:10px;margin:8px 0;word-break:break-word}
+input,select,button{font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:10px;padding:8px;min-height:44px;box-sizing:border-box}
+#f{width:100%}button{margin:4px 4px 0 0}
+#in{display:inline-block;padding:12px;border:1px solid #2a6fdb;border-radius:10px;background:#06122e;text-decoration:none}
+</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1><p id="ac"></p>
+<div class="k"><input type="file" id="f" accept="audio/*" multiple></div>
+<div id="li"></div>
+<p><label><span id="l1"></span> <select id="gc"><option>0</option><option selected>2</option><option>3</option><option>5</option></select></label></p>
+<button id="yap"></button><button id="sil"></button>
+<p id="d" role="status"></p>
+<div id="son" hidden><audio id="au" controls></audio><p><a id="in"></a></p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.0/lame.min.js"></script>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,HZ=44100,BLOK=1152;
+function birlestirici(kod,F){let K=[new Int16Array(0),new Int16Array(0)],art=[new Int16Array(0),new Int16Array(0)];const P=[];
+const ek=(a,b)=>{const r=new Int16Array(a.length+b.length);r.set(a);r.set(b,a.length);return r;};
+const i16=x=>{const r=new Int16Array(x.length);for(let i=0;i<x.length;i++)r[i]=Math.max(-1,Math.min(1,x[i]))*32767;return r;};
+function yaz(l,r,son){l=ek(art[0],l);r=ek(art[1],r);const n=son?l.length:l.length-l.length%BLOK;
+for(let i=0;i<n;i+=BLOK){const m=kod.encodeBuffer(l.subarray(i,i+BLOK),r.subarray(i,i+BLOK));if(m.length)P.push(new Uint8Array(m));}
+art=[l.slice(n),r.slice(n)];}
+return {ekle(sol,sag){const yeni=[i16(sol),i16(sag)],n=Math.min(F,K[0].length,yeni[0].length);
+const tum=yeni.map((y,c)=>{const e=K[c],r=new Int16Array(e.length+y.length-n),b=e.length-n;r.set(e);r.set(y.subarray(n),e.length);
+for(let i=0;i<n;i++){const t=i/n;r[b+i]=e[b+i]*(1-t)+y[i]*t;}return r;});
+const kes=Math.max(0,tum[0].length-F);yaz(tum[0].subarray(0,kes),tum[1].subarray(0,kes));K=tum.map(x=>x.slice(kes));},
+bitir(){yaz(K[0],K[1],true);const m=kod.flush();if(m.length)P.push(new Uint8Array(m));return P;}};}
+const $=i=>document.getElementById(i),durum=t=>$('d').textContent=t;
+let liste=[],url,mesgul=false;
+function ciz(){$('li').replaceChildren(...liste.map((f,i)=>{const d=document.createElement('div');d.className='k';d.textContent=(i+1)+'. '+f.name+' ';
+const dug=(t,is)=>{const b=document.createElement('button');b.textContent=t;b.disabled=mesgul;b.onclick=()=>{is();ciz();};d.append(b);};
+if(i)dug(L('Yukarı','Ýokary'),()=>liste.splice(i-1,0,...liste.splice(i,1)));dug(L('Çıkar','Aýyr'),()=>liste.splice(i,1));return d;}));}
+const kilit=x=>{mesgul=x;for(const i of ['f','yap','sil','gc'])$(i).disabled=x;ciz();};
+$('f').onchange=()=>{liste.push(...$('f').files);$('f').value='';ciz();};
+$('sil').onclick=()=>{liste=[];ciz();$('son').hidden=true;durum('');};
+$('yap').onclick=async()=>{if(liste.length<2)return durum(L('En az iki ses dosyası seçin.','Azyndan iki ses faýlyny saýlaň.'));
+if(typeof lamejs==='undefined')return durum(L('MP3 kütüphanesi yüklenemedi. İnterneti kontrol edip sayfayı yenileyin.','MP3 kitaphanasy ýüklenmedi. Interneti barlap, sahypany täzeläň.'));
+if(liste.reduce((t,f)=>t+f.size,0)>100*1024*1024)return durum(L('Toplam sınır 100 MB.','Jemi çäk 100 MB.'));
+kilit(true);$('son').hidden=true;let ad='';
+try{const ctx=new OfflineAudioContext(2,1,HZ),b=birlestirici(new lamejs.Mp3Encoder(2,HZ,128),+$('gc').value*HZ);let sure=0;
+for(let i=0;i<liste.length;i++){ad=liste[i].name;durum((i+1)+' / '+liste.length+': '+ad);
+const s=await ctx.decodeAudioData(await liste[i].arrayBuffer());sure+=s.duration;if(sure>900)throw'uzun';
+b.ekle(s.getChannelData(0),s.getChannelData(s.numberOfChannels>1?1:0));await new Promise(r=>setTimeout(r,30));}
+const blob=new Blob(b.bitir(),{type:'audio/mpeg'});if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
+$('au').src=url;$('in').href=url;$('in').download='gorayda-birlesik.mp3';$('son').hidden=false;durum(L('Hazır: ','Taýýar: ')+(blob.size/1048576).toFixed(2)+' MB');
+}catch(e){durum(e==='uzun'?L('Toplam süre sınırı 15 dakika.','Jemi wagt çägi 15 minut.'):L('Bu dosya işlenemedi: ','Bu faýl işlenmedi: ')+ad);}
+kilit(false);};
+for(const [i,t] of [['geri',L('Geri','Yza')],['bas',L('Ses birleştirici','Ses birleşdiriji')],['ac',L('Sesleri sırayla birleştirip MP3 yapar. Toplam en çok 15 dakika.','Sesleri yzygiderli birleşdirip MP3 edýär. Jemi iň köp 15 minut.')],['l1',L('Geçiş (saniye)','Geçiş (sekunt)')],['yap',L('Birleştir','Birleşdir')],['sil',L('Listeyi temizle','Sanawy arassala')],['in',L('MP3 indir','MP3 ýükle')]])$(i).textContent=t;
+</script>
+<script src="ortak.js"></script>
+</body></html>
