@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foto KB</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#000;color:#e6f0ff;font-family:system-ui,Arial,sans-serif;font-size:15px}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:18px;margin:6px 0 14px;color:#8ec4ff}
+.box{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:#8ec4ff;margin-bottom:6px}
+input[type=file],input[type=number]{width:100%;background:#000;color:#e6f0ff;border:1px solid #2a6fdb;border-radius:8px;padding:10px;font-size:15px}
+input[type=file]{padding:8px}
+button{width:100%;background:#2a6fdb;color:#fff;border:0;border-radius:8px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.info{font-size:13px;color:#9fb6d9;margin-top:8px;line-height:1.5}
+.ok{color:#4fd18b}
+.err{color:#ff6b6b}
+.item{background:#000;border:1px solid #2a6fdb;border-radius:8px;padding:10px;margin-top:10px}
+.item .name{font-size:13px;color:#8ec4ff;word-break:break-all}
+.item .size{font-size:13px;margin-top:4px}
+.item button{margin-top:8px;background:#06122e;border:1px solid #2a6fdb;color:#8ec4ff;font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="./" style="color:#8ec4ff">← Geri / Yza</a>
+  <h1 id="t"></h1>
+  <div class="box">
+    <label id="l1"></label>
+    <input type="file" id="files" accept="image/*" multiple>
+    <div class="info" id="lim"></div>
+  </div>
+  <div class="box">
+    <label id="l2"></label>
+    <input type="number" id="kb" value="200" min="10" max="10000">
+  </div>
+  <button id="go"></button>
+  <div id="out"></div>
+</div>
+<script>
+(function(){
+var DIL = (localStorage.getItem('dil') || 'tr').toLowerCase();
+var L = {
+  tr: {
+    title:'Fotoğrafı KB Boyutuna Sıkıştır',
+    pick:'Fotoğraf seç (JPEG, PNG, WebP)',
+    limit:'En fazla 30 MB. Birden fazla seçebilirsin.',
+    target:'Hedef boyut (KB)',
+    go:'Sıkıştır', working:'Sıkıştırılıyor...',
+    before:'Önce', after:'Sonra', dl:'İndir',
+    tooBig:'Dosya 30 MB üstünde, daha küçük seç.',
+    notImage:'Bu dosya görsel değil.',
+    fail:'Hedefe ulaşılamadı, KB değerini artır.',
+    noFile:'Önce fotoğraf seç.',
+    smallTarget:'Hedef çok küçük, en az 10 KB yap.'
+  },
+  tm: {
+    title:'Suraty KB Ölçegine Gysymak',
+    pick:'Surat saýla (JPEG, PNG, WebP)',
+    limit:'Iň köp 30 MB. Birnäçesini saýlap bilersiň.',
+    target:'Maksat ölçek (KB)',
+    go:'Gys', working:'Gysylýar...',
+    before:'Öň', after:'Soň', dl:'Ýükle',
+    tooBig:'Faýl 30 MB-dan uly, kiçisini saýla.',
+    notImage:'Bu faýl surat däl.',
+    fail:'Maksada ýetip bolmady, KB gymmatyny artdyr.',
+    noFile:'Ilki surat saýla.',
+    smallTarget:'Maksat gaty kiçi, iň az 10 KB et.'
+  }
+}[DIL === 'tm' ? 'tm' : 'tr'];
+
+document.getElementById('t').textContent = L.title;
+document.getElementById('l1').textContent = L.pick;
+document.getElementById('lim').textContent = L.limit;
+document.getElementById('l2').textContent = L.target;
+document.getElementById('go').textContent = L.go;
+document.title = L.title;
+
+var MAX_BYTES = 30 * 1024 * 1024;
+var MAX_DIM = 3000;
+var out = document.getElementById('out');
+
+function human(b){
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(2) + ' MB';
+}
+
+function loadImage(file){
+  return new Promise(function(res, rej){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){ URL.revokeObjectURL(url); res(img); };
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+
+function toCanvas(img, w, h){
+  var c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  return c;
+}
+
+function toBlob(canvas, q){
+  return new Promise(function(res){ canvas.toBlob(res, 'image/jpeg', q); });
+}
+
+async function compressToTarget(file, targetKB){
+  var img = await loadImage(file);
+  var w = img.naturalWidth, h = img.naturalHeight;
+  if (w > MAX_DIM || h > MAX_DIM){
+    var s = MAX_DIM / Math.max(w, h);
+    w = Math.round(w * s); h = Math.round(h * s);
+  }
+  for (var attempt = 0; attempt < 12; attempt++){
+    var canvas = toCanvas(img, w, h);
+    var blob = await toBlob(canvas, 0.92);
+    if (blob.size / 1024 <= targetKB) return { blob: blob, w: w, h: h };
+    var lo = 0.05, hi = 0.92, best = null;
+    for (var i = 0; i < 8; i++){
+      var mid = (lo + hi) / 2;
+      var b = await toBlob(canvas, mid);
+      if (b.size / 1024 <= targetKB){ best = b; lo = mid; }
+      else hi = mid;
+    }
+    if (best) return { blob: best, w: w, h: h };
+    w = Math.round(w * 0.85); h = Math.round(h * 0.85);
+    if (w < 64 || h < 64) break;
+  }
+  throw new Error('fail');
+}
+
+function addItem(name, before, after, blob, w, h){
+  var div = document.createElement('div'); div.className = 'item';
+  var n = document.createElement('div'); n.className = 'name'; n.textContent = name;
+  var sz = document.createElement('div'); sz.className = 'size';
+  sz.innerHTML = L.before + ': ' + human(before) + ' -> <span class="ok">' + L.after + ': ' + human(after) + '</span> (' + w + 'x' + h + ')';
+  var btn = document.createElement('button'); btn.textContent = L.dl;
+  btn.onclick = function(){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name.replace(/\.[^.]+$/, '') + '.jpg';
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  };
+  div.appendChild(n); div.appendChild(sz); div.appendChild(btn);
+  out.appendChild(div);
+}
+
+function errMsg(msg){
+  var d = document.createElement('div'); d.className = 'item';
+  d.innerHTML = '<span class="err">' + msg + '</span>';
+  out.appendChild(d);
+}
+
+document.getElementById('go').onclick = async function(){
+  var files = document.getElementById('files').files;
+  var targetKB = parseFloat(document.getElementById('kb').value);
+  if (!files || !files.length){ out.innerHTML = ''; errMsg(L.noFile); return; }
+  if (!targetKB || targetKB < 10){ out.innerHTML = ''; errMsg(L.smallTarget); return; }
+  out.innerHTML = '';
+  var btn = this; btn.disabled = true; btn.textContent = L.working;
+  for (var i = 0; i < files.length; i++){
+    var f = files[i];
+    if (f.size > MAX_BYTES){ errMsg(f.name + ': ' + L.tooBig); continue; }
+    if (!/^image\//.test(f.type)){ errMsg(f.name + ': ' + L.notImage); continue; }
+    try {
+      var r = await compressToTarget(f, targetKB);
+      addItem(f.name, f.size, r.blob.size, r.blob, r.w, r.h);
+    } catch(e){
+      errMsg(f.name + ': ' + (e.message === 'img' ? L.notImage : L.fail));
+    }
+  }
+  btn.disabled = false; btn.textContent = L.go;
+};
+})();
+</script>
+<script src="ortak.js"></script>
+</body>
+</html>

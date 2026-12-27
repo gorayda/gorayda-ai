@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZIP Aç</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#000;color:#e6f0ff;font-family:system-ui,Arial,sans-serif;font-size:15px}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:18px;margin:6px 0 14px;color:#8ec4ff}
+.box{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:#8ec4ff;margin-bottom:6px}
+input[type=file]{width:100%;background:#000;color:#e6f0ff;border:1px solid #2a6fdb;border-radius:8px;padding:8px;font-size:15px}
+button{width:100%;background:#2a6fdb;color:#fff;border:0;border-radius:8px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.alt{background:#06122e;border:1px solid #2a6fdb;color:#8ec4ff;font-weight:500}
+.info{font-size:13px;color:#9fb6d9;margin-top:8px;line-height:1.5}
+.err{color:#ff6b6b;font-size:13px;margin-top:6px}
+.ok{color:#4fd18b;font-size:13px;margin-top:6px;word-break:break-all}
+.item{display:flex;align-items:center;gap:8px;background:#000;border:1px solid #2a6fdb;border-radius:8px;padding:8px;margin-top:8px}
+.item input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#2a6fdb}
+.item .mid{flex:1;min-width:0}
+.item .name{font-size:13px;color:#8ec4ff;word-break:break-all}
+.item .size{font-size:12px;color:#9fb6d9;margin-top:2px}
+.item button{width:auto;margin:0;padding:8px 10px;font-size:13px;font-weight:500;background:#06122e;border:1px solid #2a6fdb;color:#8ec4ff;flex:none}
+.tools{display:flex;gap:8px;margin-top:8px}
+.tools button{margin-top:0}
+.sum{font-size:13px;color:#9fb6d9;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="./" style="color:#8ec4ff">← Geri / Yza</a>
+  <h1 id="t"></h1>
+  <div class="box">
+    <label id="l1"></label>
+    <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed">
+    <div class="info" id="lim"></div>
+    <div id="err1"></div>
+  </div>
+  <div id="listBox" style="display:none">
+    <div class="box">
+      <div class="tools">
+        <button class="alt" id="selAll"></button>
+        <button class="alt" id="selNone"></button>
+      </div>
+      <div class="sum" id="sum"></div>
+      <button id="dlSel"></button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div id="out"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+var DIL = (localStorage.getItem('dil') || 'tr').toLowerCase();
+var L = {
+  tr: {
+    title:'ZIP Dosyası Aç',
+    pick:'ZIP dosyası seç',
+    limit:'En fazla 50 MB ZIP, açılan toplam en fazla 200 MB.',
+    selAll:'Hepsini seç', selNone:'Seçimi kaldır',
+    dlSel:'Seçilenleri İndir', dlOne:'İndir',
+    noFile:'Önce ZIP seç.',
+    notZip:'Bu dosya ZIP değil.',
+    tooBig:'ZIP 50 MB üstünde.',
+    tooBigTotal:'ZIP açıldığında 200 MB’ı geçiyor, telefonda açılmayabilir.',
+    libFail:'ZIP kütüphanesi yüklenemedi, internet gerekli.',
+    badZip:'ZIP açılamadı, bozuk ya da şifreli olabilir.',
+    empty:'ZIP içinde dosya yok.',
+    files:'dosya',
+    checked:'seçili',
+    working:'Açılıyor...',
+    done:'indirildi'
+  },
+  tm: {
+    title:'ZIP Faýlyny Açmak',
+    pick:'ZIP faýl saýla',
+    limit:'Iň köp 50 MB ZIP, açylan jemi 200 MB.',
+    selAll:'Hemmesini saýla', selNone:'Saýlawy aýyr',
+    dlSel:'Saýlananlary Ýükle', dlOne:'Ýükle',
+    noFile:'Ilki ZIP saýla.',
+    notZip:'Bu faýl ZIP däl.',
+    tooBig:'ZIP 50 MB-dan uly.',
+    tooBigTotal:'ZIP açylanda 200 MB-dan geçýär, telefonda açylmazlygy mümkin.',
+    libFail:'ZIP kitaphanasy ýüklenip bilmedi, internet gerek.',
+    badZip:'ZIP açylmady, bozuk ýa-da parolly bolup biler.',
+    empty:'ZIP içinde faýl ýok.',
+    files:'faýl',
+    checked:'saýlanan',
+    working:'Açylýar...',
+    done:'ýüklendi'
+  }
+}[DIL === 'tm' ? 'tm' : 'tr'];
+
+document.getElementById('t').textContent = L.title;
+document.getElementById('l1').textContent = L.pick;
+document.getElementById('lim').textContent = L.limit;
+document.getElementById('selAll').textContent = L.selAll;
+document.getElementById('selNone').textContent = L.selNone;
+document.getElementById('dlSel').textContent = L.dlSel;
+document.title = L.title;
+
+var MAX_ZIP = 50 * 1024 * 1024;
+var MAX_TOTAL = 200 * 1024 * 1024;
+var zipObj = null;
+var entries = [];
+var err1 = document.getElementById('err1');
+var out = document.getElementById('out');
+var listEl = document.getElementById('list');
+var listBox = document.getElementById('listBox');
+var sumEl = document.getElementById('sum');
+
+function human(b){
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(2) + ' MB';
+}
+function showErr(el, msg){
+  el.innerHTML = '';
+  var d = document.createElement('div');
+  d.className = 'err';
+  d.textContent = msg;
+  el.appendChild(d);
+}
+function updateSum(){
+  var n = 0;
+  entries.forEach(function(e){ if (e.cb.checked) n++; });
+  sumEl.textContent = entries.length + ' ' + L.files + ', ' + n + ' ' + L.checked;
+}
+function renderList(){
+  listEl.innerHTML = '';
+  entries.forEach(function(e){
+    var div = document.createElement('div'); div.className = 'item';
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.onchange = updateSum;
+    e.cb = cb;
+    var mid = document.createElement('div'); mid.className = 'mid';
+    var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = e.name;
+    mid.appendChild(nm);
+    if (e.size > 0){
+      var sz = document.createElement('div'); sz.className = 'size'; sz.textContent = human(e.size);
+      mid.appendChild(sz);
+    }
+    var btn = document.createElement('button'); btn.textContent = L.dlOne;
+    btn.onclick = function(){ downloadOne(e); };
+    div.appendChild(cb); div.appendChild(mid); div.appendChild(btn);
+    listEl.appendChild(div);
+  });
+  updateSum();
+}
+function baseName(name){
+  var i = name.lastIndexOf('/');
+  return i >= 0 ? name.slice(i + 1) : name;
+}
+async function downloadOne(e){
+  out.innerHTML = '';
+  try {
+    var data = await e.entry.async('blob');
+    var url = URL.createObjectURL(data);
+    var a = document.createElement('a');
+    a.href = url; a.download = baseName(e.name); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  } catch(err){
+    showErr(out, L.badZip);
+  }
+}
+
+document.getElementById('selAll').onclick = function(){
+  entries.forEach(function(e){ e.cb.checked = true; });
+  updateSum();
+};
+document.getElementById('selNone').onclick = function(){
+  entries.forEach(function(e){ e.cb.checked = false; });
+  updateSum();
+};
+
+document.getElementById('dlSel').onclick = async function(){
+  out.innerHTML = '';
+  var chosen = entries.filter(function(e){ return e.cb.checked; });
+  if (!chosen.length) return;
+  var btn = this; btn.disabled = true; btn.textContent = L.working;
+  for (var i = 0; i < chosen.length; i++){
+    await downloadOne(chosen[i]);
+    await new Promise(function(r){ setTimeout(r, 250); });
+  }
+  btn.disabled = false; btn.textContent = L.dlSel;
+};
+
+document.getElementById('file').onchange = async function(){
+  err1.innerHTML = '';
+  out.innerHTML = '';
+  listEl.innerHTML = '';
+  listBox.style.display = 'none';
+  entries = [];
+  zipObj = null;
+  var f = this.files[0];
+  if (!f) return;
+  if (f.size > MAX_ZIP){ showErr(err1, L.tooBig); this.value = ''; return; }
+  if (!/\.zip$/i.test(f.name) && !/zip/i.test(f.type || '')){ showErr(err1, L.notZip); this.value = ''; return; }
+  if (!window.JSZip){ showErr(err1, L.libFail); return; }
+  try {
+    var buf = await f.arrayBuffer();
+    zipObj = await JSZip.loadAsync(buf);
+    var total = 0;
+    zipObj.forEach(function(rel, entry){
+      if (entry.dir) return;
+      var sz = (entry._data && entry._data.uncompressedSize) ? entry._data.uncompressedSize : 0;
+      total += sz;
+      entries.push({ name: rel, entry: entry, size: sz, cb: null });
+    });
+    if (!entries.length){ showErr(err1, L.empty); return; }
+    if (total > MAX_TOTAL){ showErr(err1, L.tooBigTotal); return; }
+    listBox.style.display = 'block';
+    renderList();
+  } catch(e){
+    showErr(err1, L.badZip);
+  }
+};
+})();
+</script>
+<script src="ortak.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MP3 Yap</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#000;color:#e6f0ff;font-family:system-ui,Arial,sans-serif;font-size:15px}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:18px;margin:6px 0 14px;color:#8ec4ff}
+.box{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:#8ec4ff;margin-bottom:6px}
+input[type=file],select{width:100%;background:#000;color:#e6f0ff;border:1px solid #2a6fdb;border-radius:8px;padding:10px;font-size:15px}
+input[type=file]{padding:8px}
+button{width:100%;background:#2a6fdb;color:#fff;border:0;border-radius:8px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.info{font-size:13px;color:#9fb6d9;margin-top:8px;line-height:1.5}
+.err{color:#ff6b6b;font-size:13px;margin-top:6px}
+.ok{color:#4fd18b;font-size:13px;margin-top:6px;word-break:break-all}
+.bar{height:8px;background:#000;border:1px solid #2a6fdb;border-radius:6px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#2a6fdb}
+.st{font-size:13px;color:#9fb6d9;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="./" style="color:#8ec4ff">← Geri / Yza</a>
+  <h1 id="t"></h1>
+  <div class="box">
+    <label id="l1"></label>
+    <input type="file" id="file" accept="audio/*,.wav,.flac,.m4a,.ogg,.mp3">
+    <div class="info" id="lim"></div>
+  </div>
+  <div class="box">
+    <label id="l2"></label>
+    <select id="kbps">
+      <option value="128">128 kbps</option>
+      <option value="192" selected>192 kbps</option>
+      <option value="320">320 kbps</option>
+    </select>
+  </div>
+  <button id="go"></button>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="st" id="st"></div>
+  <div id="out"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.0/lame.min.js"></script>
+<script>
+(function(){
+var DIL = (localStorage.getItem('dil') || 'tr').toLowerCase();
+var L = {
+  tr: {
+    title:'Sesten MP3’e Çevir',
+    pick:'Ses dosyası seç (WAV, FLAC, M4A, OGG)',
+    limit:'En fazla 40 MB ve 10 dakika. Tarayıcı FLAC’ı çözemeyebilir.',
+    bitrate:'MP3 kalitesi',
+    go:'MP3 Yap', working:'Çevriliyor...',
+    dl:'İndir: ',
+    noFile:'Önce ses dosyası seç.',
+    tooBig:'Dosya 40 MB üstünde.',
+    tooLong:'Ses 10 dakikadan uzun.',
+    libFail:'MP3 kütüphanesi yüklenemedi, internet gerekli.',
+    badAudio:'Ses dosyası açılamadı. Format telefon tarayıcısında desteklenmiyor olabilir.',
+    done:'Hazır',
+    sec:'sn',
+    stageDecode:'Ses açılıyor...',
+    stageEnc:'MP3 yapılıyor...'
+  },
+  tm: {
+    title:'Sesden MP3-e Öwürmek',
+    pick:'Ses faýl saýla (WAV, FLAC, M4A, OGG)',
+    limit:'Iň köp 40 MB we 10 minut. Brauzer FLAC-y çözüp bilmez.',
+    bitrate:'MP3 hilli',
+    go:'MP3 Et', working:'Öwrulýär...',
+    dl:'Ýükle: ',
+    noFile:'Ilki ses faýl saýla.',
+    tooBig:'Faýl 40 MB-dan uly.',
+    tooLong:'Ses 10 minutdan uzyn.',
+    libFail:'MP3 kitaphanasy ýüklenip bilmedi, internet gerek.',
+    badAudio:'Ses faýly açylmady. Format telefonda goldanmaýan bolup biler.',
+    done:'Taýýar',
+    sec:'sek',
+    stageDecode:'Ses açylýar...',
+    stageEnc:'MP3 edilýär...'
+  }
+}[DIL === 'tm' ? 'tm' : 'tr'];
+
+document.getElementById('t').textContent = L.title;
+document.getElementById('l1').textContent = L.pick;
+document.getElementById('lim').textContent = L.limit;
+document.getElementById('l2').textContent = L.bitrate;
+document.getElementById('go').textContent = L.go;
+document.title = L.title;
+
+var MAX_BYTES = 40 * 1024 * 1024;
+var MAX_SEC = 600;
+var out = document.getElementById('out');
+var stEl = document.getElementById('st');
+var bar = document.getElementById('bar');
+
+function showErr(msg){
+  out.innerHTML = '';
+  var d = document.createElement('div');
+  d.className = 'err';
+  d.textContent = msg;
+  out.appendChild(d);
+}
+function showOk(msg, url, name){
+  out.innerHTML = '';
+  var d = document.createElement('div');
+  d.className = 'ok';
+  d.textContent = msg;
+  out.appendChild(d);
+  var a = document.createElement('a');
+  a.href = url; a.download = name; a.textContent = L.dl + name;
+  a.style.display = 'block'; a.style.color = '#8ec4ff';
+  a.style.marginTop = '8px'; a.style.fontSize = '14px';
+  out.appendChild(a);
+}
+function setBar(p){
+  bar.style.width = Math.max(0, Math.min(100, p)) + '%';
+}
+function toInt16(f32){
+  var out = new Int16Array(f32.length);
+  for (var i = 0; i < f32.length; i++){
+    var s = Math.max(-1, Math.min(1, f32[i]));
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+  }
+  return out;
+}
+async function decodeAudio(buf){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ctx = new AC();
+  try {
+    var ab = await ctx.decodeAudioData(buf);
+    if (ctx.close) ctx.close();
+    return ab;
+  } catch(e){
+    if (ctx.close) ctx.close();
+    throw e;
+  }
+}
+
+document.getElementById('go').onclick = async function(){
+  out.innerHTML = '';
+  var f = document.getElementById('file').files[0];
+  if (!f){ showErr(L.noFile); return; }
+  if (f.size > MAX_BYTES){ showErr(L.tooBig); return; }
+  if (!window.lamejs){ showErr(L.libFail); return; }
+  var btn = this; btn.disabled = true; btn.textContent = L.working;
+  setBar(0);
+  try {
+    stEl.textContent = L.stageDecode;
+    var buf = await f.arrayBuffer();
+    var audio = await decodeAudio(buf);
+    var dur = audio.duration;
+    if (dur > MAX_SEC){ showErr(L.tooLong); btn.disabled = false; btn.textContent = L.go; return; }
+    var channels = Math.min(2, audio.numberOfChannels || 1);
+    var sr = audio.sampleRate;
+    var kbps = parseInt(document.getElementById('kbps').value, 10) || 192;
+    var left = toInt16(audio.getChannelData(0));
+    var right = channels === 2 ? toInt16(audio.getChannelData(1)) : null;
+    audio = null;
+    var enc = new lamejs.Mp3Encoder(channels, sr, kbps);
+    var block = 1152;
+    var parts = [];
+    var totalBlocks = Math.ceil(left.length / block);
+    stEl.textContent = L.stageEnc;
+    for (var i = 0; i < left.length; i += block){
+      var lchunk = left.subarray(i, i + block);
+      var rchunk = right ? right.subarray(i, i + block) : null;
+      var mp3buf = (channels === 2) ? enc.encodeBuffer(lchunk, rchunk) : enc.encodeBuffer(lchunk);
+      if (mp3buf.length > 0) parts.push(new Uint8Array(mp3buf));
+      if ((i / block) % 40 === 0){
+        setBar(Math.round((i / left.length) * 100));
+        await new Promise(function(r){ setTimeout(r, 0); });
+      }
+    }
+    var end = enc.flush();
+    if (end.length > 0) parts.push(new Uint8Array(end));
+    setBar(100);
+    var total = 0;
+    for (var k = 0; k < parts.length; k++) total += parts[k].length;
+    var merged = new Uint8Array(total);
+    var off = 0;
+    for (var m = 0; m < parts.length; m++){ merged.set(parts[m], off); off += parts[m].length; }
+    var blob = new Blob([merged], { type: 'audio/mpeg' });
+    var name = f.name.replace(/\.[^.]+$/, '') + '.mp3';
+    var url = URL.createObjectURL(blob);
+    stEl.textContent = L.done + ' (' + Math.round(dur) + ' ' + L.sec + ', ' + Math.round(blob.size/1024) + ' KB)';
+    showOk(L.dl + name, url, name);
+    var a = out.querySelector('a');
+    if (a) a.click();
+  } catch(e){
+    setBar(0);
+    showErr(L.badAudio);
+  }
+  btn.disabled = false; btn.textContent = L.go;
+};
+})();
+</script>
+<script src="ortak.js"></script>
+</body>
+</html>
