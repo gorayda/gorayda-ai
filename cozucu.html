@@ -74,5 +74,24 @@ oku();onhashchange=oku;
 <script src="tema.js"></script>
 <script src="hud.js"></script>
 <section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">Kod çözücü</h2><p style="margin:0">Base64, hex, URL, ROT13 ve JWT metinlerini çözer. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">Kod çözüji</h2><p lang="tk" style="margin:0">Base64, hex, URL, ROT13 we JWT tekstlerini çözýär. Mugt, brauzerde işleýär.</p></section>
+<script id="gr-usta">
+(function(){
+const f=el('input');f.type='file';f.id='dosya';f.style.width='100%';$('g').before(f);
+f.onchange=async()=>{const x=f.files[0];if(!x)return;if(x.size>SINIR*2)return durum(L('Dosya çok büyük.','Faýl gaty uly.'));
+const t=await x.text();if(t.includes('\0'))return durum(L('Bu düz yazı dosyası değil.','Bu ýönekeý tekst faýly däl.'));
+if(t.length>SINIR)return durum(L('Sınır 100 000 karakter.','Çäk 100 000 nyşan.'));$('g').value=t.trim();durum('');$('oto').click();};
+const ara=el('div'),gec=el('div'),G=[];$('c').parentElement.after(ara,gec);
+const kutu=(bas,ic)=>{const k=el('div');k.className='k';k.append(el('b',bas),el('pre',ic.slice(0,500)));return k;};
+function goster(){gec.replaceChildren();if(!G.length)return;gec.append(el('h2',L('Geçmiş (sayfa kapanınca silinir)','Geçmiş (sahypa ýapylsa pozulýar)')));
+for(const x of G){const b=el('button',x.z.map(ad).join(' + ')+': '+x.g.slice(0,24));b.style.cssText='display:block;width:100%;text-align:left;word-break:break-all';
+b.onclick=()=>{$('g').value=x.g;zincir=[...x.z];ciz();calistir();};gec.append(b);}}
+const eski=calistir;
+calistir=function(){ara.replaceChildren();eski();if(!$('c').textContent)return;const g=$('g').value,z=[...zincir];
+if(z.length>1){let s=g;z.forEach((o,i)=>{s=OP[o][2](s);if(i<z.length-1)ara.append(kutu((i+1)+'. '+ad(o),s));});}
+const i=G.findIndex(x=>x.g===g&&x.z.join()===z.join());if(i>=0)G.splice(i,1);G.unshift({g,z});G.length=Math.min(G.length,5);goster();};
+$('cal').onclick=()=>calistir();
+$('sil').addEventListener('click',()=>ara.replaceChildren());
+})();
+</script>
 <script src="ortak.js"></script>
 </body></html>
