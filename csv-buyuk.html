@@ -63,5 +63,32 @@ $('ac').textContent=L('Sayfada 50 satır gösterilir. Dosya telefonunuzdan çık
 <script src="tema.js"></script>
 <script src="hud.js"></script>
 <section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">Büyük CSV açma</h2><p style="margin:0">Büyük CSV dosyasını sayfa sayfa gösterir. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">Uly CSV açmak</h2><p lang="tk" style="margin:0">Uly CSV faýlyny sahypa-sahypa görkezýär. Mugt, brauzerde işleýär.</p></section>
+<script id="gr-ara">
+(function(){
+const el=(t,p)=>Object.assign(document.createElement(t),p),SINIR=5000;
+const kutu=el('div',{className:'k'}),q=el('input',{id:'ara',placeholder:L('Aranacak yazı (boş: hepsi)','Gözlenjek tekst (boş: hemmesi)')}),su=el('select',{id:'sutun'}),
+ya=el('button',{id:'ters',textContent:L('Küçükten büyüğe','Kiçiden ula')}),b=el('button',{id:'bul',textContent:L('Ara / Sırala','Gözle / Tertiple')}),geri=el('button',{textContent:L('Tümüne dön','Hemmesine dolan')}),a=el('a',{id:'sonuc',hidden:true,textContent:L('Sonucu indir (CSV)','Netijäni ýükle (CSV)')});
+q.style.width=su.style.width='100%';su.style.cssText+=';min-height:44px';a.style.cssText='margin:8px 0';
+kutu.append(q,su,ya,b,geri,a);$('son').prepend(kutu);
+let ters=false,no=0,dosya=null;
+ya.onclick=()=>{ters=!ters;ya.textContent=ters?L('Büyükten küçüğe','Uludan kiçä'):L('Küçükten büyüğe','Kiçiden ula');};
+function sutunlar(){if(dosya===F)return;dosya=F;su.replaceChildren(new Option(L('Sıralama yok','Tertiplemesiz'),''),...B.slice(0,50).map((x,i)=>new Option(x.slice(0,40)||String(i+1),i)));}
+new MutationObserver(()=>{if(!$('son').hidden)sutunlar();}).observe($('son'),{attributes:true});
+$('f').addEventListener('change',()=>{no++;a.hidden=true;q.value='';dosya=null;b.disabled=false;});
+geri.onclick=()=>{no++;a.hidden=true;b.disabled=false;goster(sayfa);};
+b.onclick=async()=>{const benim=++no,ara=q.value.toLocaleLowerCase('tr'),k=su.value;if(!ara&&k==='')return durum(L('Yazı girin ya da sütun seçin.','Tekst giriziň ýa-da sütün saýlaň.'));
+b.disabled=true;a.hidden=true;const R=[];let kes=false;
+try{for(let p=0;p<I.yer.length&&!kes;p++){const bas=I.yer[p],son=I.yer[p+1]??F.size;if(son-bas>2e6){kes=true;break;}
+for(const r of ayristir(await coz(bas,son),A)){if(ara&&!r.some(h=>h.toLocaleLowerCase('tr').includes(ara)))continue;if(R.length>=SINIR){kes=true;break;}R.push(r);}
+if(benim!==no)return;if(p%40===0)durum(L('Aranıyor: %','Gözlenýär: %')+Math.round(p/I.yer.length*100));}
+if(k!==''){const n=+k,say=x=>/^\s*-?\d+([.,]\d+)?\s*$/.test(x);R.sort((x,y)=>{const u=x[n]||'',v=y[n]||'';const f=say(u)&&say(v)?parseFloat(u.replace(',','.'))-parseFloat(v.replace(',','.')):u.localeCompare(v,'tr',{numeric:true});return ters?-f:f;});}
+$('t').replaceChildren();satirEkle(B,'th');for(const r of R.slice(0,200))satirEkle(r,'td');$('tk').scrollTop=0;
+durum(R.length+L(' satır bulundu; ilk 200’ü gösteriliyor.',' setir tapyldy; ilkinji 200-si görkezilýär.')+(kes?L(' Sınır 5000: liste eksik, sıralama yalnız bunlar içinde.',' Çäk 5000: sanaw doly däl, tertip diňe şolaryň içinde.'):''));
+if(R.length){const yaz=h=>/[",;\t\r\n]/.test(h)?'"'+h.replace(/"/g,'""')+'"':h;if(a.href)URL.revokeObjectURL(a.href);
+a.href=URL.createObjectURL(new Blob(['\ufeff'+[B,...R].map(r=>r.map(yaz).join(A)).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='sonuc.csv';a.hidden=false;}
+}catch(e){durum(L('Arama yapılamadı.','Gözleg edilmedi.'));}
+if(benim===no)b.disabled=false;};
+})();
+</script>
 <script src="ortak.js"></script>
 </body></html>
