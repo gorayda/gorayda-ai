@@ -27,6 +27,7 @@ const T={
 'csv-temizle':()=>ornek('Ali, Veli'),'csv-json':()=>ornek('"ad": "Ali, Veli"'),'tablo-md':()=>ornek('| Ali | 20 |'),'altyazi':()=>ornek('WEBVTT'),'altyazi-zaman':()=>ornek('00:00:03,000'),
 'barkod':async()=>{$('ex').click();await ol(()=>$('o').querySelector('rect'),5);},
 'qr-yap':async()=>{await ol(()=>w.qrcode,30);$('g').value='Salam';$('yap').click();await ol(()=>!$('c').hidden,5);},
+'sozlesme':async()=>{$('g').value='Sözleşme otomatik olarak yenilenir. Cayma bedeli ödenir. Şirket şartları tek taraflı değiştirebilir. Ücret iade edilmez.';$('tara').click();await ol(()=>d.querySelector('.k'),10);},
 'regex':async()=>{$('k').value='\\d+';$('g').value='a 123 b';$('ara').click();await ol(()=>d.querySelector('mark')&&d.querySelector('mark').textContent==='123',10);},
 'foto-kb':async()=>{koy('files',await png(),'a.png','image/png');$('kb').value=50;$('go').click();await ol(()=>d.querySelector('#out .item button'));},
 'gorsel-pdf':async()=>{await ol(()=>w.jspdf,30);koy('files',await png(),'a.png','image/png');await ol(()=>d.querySelector('#list .item'));$('size').value='auto';$('go').click();await ol(()=>w.__son);},

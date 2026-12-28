@@ -29,3 +29,4 @@ Türkçe ve Türkmence bilgi rehberi ve ücretsiz araçlar. / Türkmen we türk 
 - [Barkod üretici / Ştrih-kod ýasaýjy](https://gorayda.github.io/gorayda-ai/barkod.html): Code 128 barkodu yapar.
 - [QR kod oluşturma / QR kod ýasamak](https://gorayda.github.io/gorayda-ai/qr-yap.html): Yazı veya linki QR koda çevirir.
 - [Metinde kalıp arama / Tekstde nusga gözlemek](https://gorayda.github.io/gorayda-ai/regex.html): Metinden telefon, e-mail, link ve sayıları bulur.
+- [Sözleşme tarayıcı / Şertnama barlaýjy](https://gorayda.github.io/gorayda-ai/sozlesme.html): Sözleşmedeki tuzak maddeleri arar.
