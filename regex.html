@@ -31,4 +31,32 @@ w.onmessage=e=>{clearTimeout(z);w.terminate();let son=0;for(const[i,s]of e.data)
 durum(e.data.length+L(' eşleşme',' gabat gelme')+(e.data.length===500?L(' (ilk 500)',' (ilkinji 500)'):''));ikinciYol(k,m,e.data);};w.postMessage([k,m]);};
 </script>
 <script src="tema.js"></script><script src="hud.js"></script><section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">Metinde kalıp arama</h2><p style="margin:0">Metinden telefon, e-mail, link ve sayıları bulur. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">Tekstde nusga gözlemek</h2><p lang="tk" style="margin:0">Tekstden telefon, e-mail, link we sanlary tapýar. Mugt, brauzerde işleýär.</p></section>
+<script id="gr-hepsi">
+(function(){
+const el=(t,p)=>Object.assign(document.createElement(t),p);
+const f=el('input',{type:'file',id:'dosya'}),b=el('button',{id:'hepsi',textContent:L('Hepsini bul','Hemmesini tap')}),a=el('a',{id:'liste',hidden:true,textContent:L('Listeyi indir','Sanawy ýükle')});
+a.style.cssText='display:block;margin:8px 0;color:#8ad8ff';$('g').before(f);$('ara').after(b);$('c').before(a);$('g').maxLength=2000000;
+f.onchange=async()=>{const x=f.files[0];if(!x)return;if(x.size>2e6)return durum(L('Sınır 2 MB.','Çäk 2 MB.'));
+const u=new Uint8Array(await x.arrayBuffer());if(u.includes(0))return durum(L('Bu düz yazı dosyası değil (PDF, Word, ZIP okunmaz).','Bu ýönekeý tekst faýly däl (PDF, Word, ZIP okalmaýar).'));
+let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u);}catch(e){t=new TextDecoder('windows-1254').decode(u);}$('g').value=t;b.click();};
+const coz=(m)=>{const R=new Map();const ekle=(k,v)=>{if(v&&v!==k&&!/[\x00-\x08\x0B-\x1F\x7F-\x9F]/.test(v)&&R.size<200)R.set(k,v);};
+const utf=a=>new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(a));
+for(const k of m.match(/(?<![A-Za-z0-9+\/])[A-Za-z0-9+\/]{12,}={0,2}/g)||[]){if(k.length>4000)continue;
+if(/^([0-9a-f]{2})+$/i.test(k)){try{ekle(k,utf(k.match(/../g).map(x=>parseInt(x,16))));}catch(e){}continue;}
+try{ekle(k,utf([...atob(k)].map(c=>c.charCodeAt(0))));}catch(e){}}
+for(const k of m.match(/[^\s"'<>]*(%[0-9a-f]{2}){2,}[^\s"'<>]*/gi)||[]){try{ekle(k,decodeURIComponent(k));}catch(e){}}return R;};
+b.onclick=()=>{const m=$('g').value;$('c').replaceChildren();a.hidden=true;if(!m)return durum(L('Yazı yapıştırın ya da dosya seçin.','Tekst goýuň ýa-da faýl saýlaň.'));
+const G=coz(m);let kalan=m+'\n'+[...G.values()].join('\n'),r='',n=0;
+const bolum=(ad,re,uy)=>{const s=new Map();kalan=kalan.replace(re,x=>{if(uy&&!uy(x))return x;s.set(x,(s.get(x)||0)+1);return ' | ';});
+if(!s.size)return;n+=s.size;r+='== '+ad+' ('+s.size+')\n'+[...s].map(([x,k])=>x+(k>1?'  x'+k:'')).join('\n')+'\n\n';};
+bolum(L('Linkler','Linkler'),/(https?:\/\/|www\.)[^\s"'<>]+[^\s"'<>.,;:!?)]/gi);
+bolum('E-mail',/[\w.+-]+@[\w-]+(\.[\w-]+)+/g);
+bolum('IP',/\b((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)\b/g);
+bolum(L('Tarihler','Seneler'),/\b(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4})\b/g);
+bolum(L('Telefonlar','Telefonlar'),/(?<![\w])\+?\d[\d ()-]{5,}\d(?![\w])/g,x=>{const d=x.replace(/\D/g,'').length;return d>=7&&d<=15;});
+if(G.size){n+=G.size;r+='== '+L('Çözülen gizli yazılar','Açylan gizlin tekstler')+' ('+G.size+')\n'+[...G].map(([k,v])=>(k.length>40?k.slice(0,40)+'…':k)+'\n  → '+v).join('\n')+'\n';}
+durum(n+L(' sonuç bulundu.',' netije tapyldy.'));if(!n)return;$('c').textContent=r;
+if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(new Blob([r],{type:'text/plain;charset=utf-8'}));a.download='bulunanlar.txt';a.hidden=false;};
+})();
+</script>
 <script src="ortak.js"></script></body></html>
