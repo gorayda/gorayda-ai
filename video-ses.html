@@ -77,5 +77,35 @@ $('in').textContent=L('M4A indir','M4A ýükle');
 <script src="tema.js"></script>
 <script src="hud.js"></script>
 <section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">Videodan ses çıkarma</h2><p style="margin:0">MP4 videonun sesini yeniden kodlamadan M4A olarak alır. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">Wideodan ses aýyrmak</h2><p lang="tk" style="margin:0">MP4 wideonyň sesini gaýtadan kodlaman M4A görnüşinde alýar. Mugt, brauzerde işleýär.</p></section>
+<script id="gr-kes">
+(function(){
+const el=(t,p)=>Object.assign(document.createElement(t),p);
+const k=el('div',{className:'k'}),bas=el('input',{id:'kbas',type:'number',min:0,step:0.1,value:0}),son=el('input',{id:'kson',type:'number',min:0,step:0.1}),
+b1=el('button',{textContent:L('Şu an: başlangıç','Häzir: başlangyç')}),b2=el('button',{textContent:L('Şu an: bitiş','Häzir: ahyry')}),yap=el('button',{id:'kyap',textContent:L('Kes ve MP3 yap','Kesip MP3 et')}),
+d=el('p',{id:'kd'}),a=el('a',{id:'kin',hidden:true,textContent:L('MP3 indir','MP3 ýükle')});
+for(const x of [b1,b2,yap])x.style.cssText='min-height:44px;margin:4px 4px 4px 0;padding:8px 12px';
+const l1=el('label',{textContent:L('Başlangıç (saniye)','Başlangyç (sekunt)')}),l2=el('label',{textContent:L('Bitiş (saniye)','Ahyry (sekunt)')});l1.append(bas);l2.append(son);
+k.append(l1,l2,b1,b2,yap,d,a);$('son').append(k);
+let no=0,adres;
+b1.onclick=()=>bas.value=$('au').currentTime.toFixed(1);b2.onclick=()=>son.value=$('au').currentTime.toFixed(1);
+$('au').addEventListener('loadedmetadata',()=>{bas.value=0;son.value=$('au').duration.toFixed(1);});
+$('f').addEventListener('change',()=>{no++;a.hidden=true;d.textContent='';yap.disabled=false;});
+const i16=x=>{const r=new Int16Array(x.length);for(let i=0;i<x.length;i++)r[i]=Math.max(-1,Math.min(1,x[i]))*32767;return r;};
+yap.onclick=async()=>{const benim=++no,x=+bas.value,y=+son.value,sure=$('au').duration;a.hidden=true;
+if(!(y>x&&x>=0&&x<sure))return d.textContent=L('Başlangıç ve bitişi kontrol edin.','Başlangyjy we ahyry barlaň.');
+if(sure>600)return d.textContent=L('Kesme için ses en çok 10 dakika olabilir.','Kesmek üçin ses iň köp 10 minut bolmaly.');
+yap.disabled=true;d.textContent=L('Hazırlanıyor...','Taýýarlanýar...');
+try{if(typeof lamejs==='undefined')await new Promise((ok,no2)=>{const s=el('script',{src:'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.0/lame.min.js',onload:ok,onerror:no2});document.head.append(s);});
+const ham=await(await fetch($('au').src)).arrayBuffer(),ses=await new OfflineAudioContext(2,1,44100).decodeAudioData(ham);
+const i0=Math.floor(x*44100),i1=Math.min(ses.length,Math.floor(y*44100)),sol=ses.getChannelData(0),sag=ses.getChannelData(ses.numberOfChannels>1?1:0),kod=new lamejs.Mp3Encoder(2,44100,192),P=[];
+for(let i=i0,n=0;i<i1;i+=1152,n++){const u=Math.min(i1,i+1152),m=kod.encodeBuffer(i16(sol.subarray(i,u)),i16(sag.subarray(i,u)));if(m.length)P.push(new Uint8Array(m));
+if(n%200===0){d.textContent='MP3: %'+Math.round((i-i0)/(i1-i0)*100);await new Promise(r=>setTimeout(r,0));if(benim!==no)return;}}
+const m=kod.flush();if(m.length)P.push(new Uint8Array(m));if(benim!==no)return;
+const blob=new Blob(P,{type:'audio/mpeg'});if(adres)URL.revokeObjectURL(adres);adres=URL.createObjectURL(blob);a.href=adres;a.download=($('in').download||'ses').replace(/\.m4a$/,'')+'-kesit.mp3';a.hidden=false;
+d.textContent=L('Hazır: ','Taýýar: ')+(blob.size/1048576).toFixed(2)+' MB';
+}catch(e){if(benim===no)d.textContent=L('MP3 yapılamadı. İnterneti kontrol edin ya da daha kısa dosya deneyin.','MP3 edilmedi. Interneti barlaň ýa-da gysga faýl synap görüň.');}
+if(benim===no)yap.disabled=false;};
+})();
+</script>
 <script src="ortak.js"></script>
 </body></html>
