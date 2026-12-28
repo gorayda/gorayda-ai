@@ -47,7 +47,7 @@ kilit(true);$('son').hidden=true;let ad='';
 try{const ctx=new OfflineAudioContext(2,1,HZ),b=birlestirici(new lamejs.Mp3Encoder(2,HZ,128),+$('gc').value*HZ);let sure=0;
 for(let i=0;i<liste.length;i++){ad=liste[i].name;durum((i+1)+' / '+liste.length+': '+ad);
 const s=await ctx.decodeAudioData(await liste[i].arrayBuffer());sure+=s.duration;if(sure>900)throw'uzun';
-b.ekle(s.getChannelData(0),s.getChannelData(s.numberOfChannels>1?1:0));await new Promise(r=>setTimeout(r,30));}
+b.ekle(...grHazir(s,liste[i]));await new Promise(r=>setTimeout(r,30));}
 const blob=new Blob(b.bitir(),{type:'audio/mpeg'});if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
 $('au').src=url;$('in').href=url;$('in').download='gorayda-birlesik.mp3';$('son').hidden=false;durum(L('Hazır: ','Taýýar: ')+(blob.size/1048576).toFixed(2)+' MB');
 }catch(e){durum(e==='uzun'?L('Toplam süre sınırı 15 dakika.','Jemi wagt çägi 15 minut.'):L('Bu dosya işlenemedi: ','Bu faýl işlenmedi: ')+ad);}
@@ -57,5 +57,21 @@ for(const [i,t] of [['geri',L('Geri','Yza')],['bas',L('Ses birleştirici','Ses b
 <script src="tema.js"></script>
 <script src="hud.js"></script>
 <section class="k gr-aciklama" style="max-width:560px;margin:14px auto;padding:12px;font-size:14px;line-height:1.5"><h2 style="font-size:15px;margin:0 0 4px">Ses birleştirme</h2><p style="margin:0">Ses dosyalarını geçiş efektiyle birleştirip MP3 yapar. Ücretsizdir, tarayıcıda çalışır.</p><h2 lang="tk" style="font-size:15px;margin:10px 0 4px">Ses birleşdirmek</h2><p lang="tk" style="margin:0">Ses faýllaryny geçiş bilen birleşdirip MP3 edýär. Mugt, brauzerde işleýär.</p></section>
+<script id="gr-kirp">
+function grHazir(s,f){const hz=s.sampleRate,a=Math.floor((f.kb||0)*hz),b=f.ks?Math.min(s.length,Math.floor(f.ks*hz)):s.length;
+if(!(b>a))throw 0;const C=[0,1].map(c=>s.getChannelData(s.numberOfChannels>1?c:0).slice(a,b));
+if($('esit').checked){let t=0,t2=0;for(const d of C)for(const x of d){t+=x*x;const m=Math.abs(x);if(m>t2)t2=m;}
+const rms=Math.sqrt(t/(C[0].length*2));if(rms>1e-4){const g=Math.min(.16/rms,.97/t2,8);for(const d of C)for(let i=0;i<d.length;i++)d[i]*=g;}}return C;}
+(function(){
+const e=(t,p)=>Object.assign(document.createElement(t),p);
+const l=e('label',{}),c=e('input',{type:'checkbox',id:'esit',checked:true});c.style.cssText='width:24px;height:24px;min-height:0;vertical-align:middle';
+l.append(c,L(' Ses seviyelerini eşitle',' Ses derejelerini deňle'));$('yap').before(l,e('br'));
+const eski=ciz;
+ciz=function(){eski();[...$('li').children].forEach((d,i)=>{const f=liste[i];f.u=f.u||URL.createObjectURL(f);
+const au=e('audio',{controls:true,src:f.u,preload:'none'}),kutu=e('div',{});
+const alan=(ad,k)=>{const n=e('input',{type:'number',min:0,step:0.1,value:f[k]||'',placeholder:ad,className:k});n.style.cssText='width:47%;margin:4px 4px 4px 0';n.disabled=mesgul;n.oninput=()=>f[k]=Math.max(0,+n.value||0);return n;};
+kutu.append(alan(L('Baştan kes (sn)','Başyndan (sek)'),'kb'),alan(L('Bitiş (sn)','Ahyry (sek)'),'ks'));d.append(au,kutu);});};
+})();
+</script>
 <script src="ortak.js"></script>
 </body></html>
