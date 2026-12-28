@@ -121,6 +121,9 @@ for(const b of MARKA){if(ad===b)break;
 if(duz(ad)===duz(b)){R.add(h+': '+L('taklit olabilir, benziyor: ','galp bolmagy mümkin, meňzeş: ')+b);break;}
 if(ad.split('-').includes(b)||p.slice(0,i).includes(b)){R.add(h+': '+L('içinde marka adı var ama asıl adres: ','marka ady bar, ýöne asyl salgy: ')+p.slice(i).join('.'));break;}}}
 for(const x of m.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g))R.add(x[1]+' → '+x[2]);
+const YEMLER='bedava free hediye gift gold bonus kazan odul destek support guvenlik security dogrula verify admin resmi official sowgat mugt'.split(' ');
+for(const x of m.matchAll(/([a-z0-9._+-]+)@(gmail|yahoo|hotmail|outlook|mail|yandex|proton|icloud)\.[a-z.]{2,}/gi)){const k=x[1].toLowerCase(),N=[...YEMLER.filter(w=>k.includes(w)),...MARKA.filter(b=>b.length>4&&k.includes(b))];
+if(N.length)R.add(x[0]+': '+L('şüpheli; resmi kurumlar böyle ücretsiz postadan yazmaz (','şübheli; resmi edaralar beýle mugt poçtadan ýazmaýar (')+N.join(', ')+')');}
 gizli.forEach(x=>R.add(L('Yazının altındaki adres: ','Ýazgynyň aşagyndaky salgy: ')+x));
 kart.textContent=R.size?'⚠ '+[...R].join('\n⚠ '):'';});
 })();
