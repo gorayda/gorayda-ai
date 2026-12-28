@@ -101,4 +101,28 @@ bol.onclick=()=>{try{const a=ag($('ip').value);if(a.p>31)throw 0;const y=(a.s-a.
 
 <script src="hud.js"></script>
 
+<script id="gr-link">
+(function(){
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,g=id=>document.getElementById(id);
+const MARKA='google gmail youtube facebook instagram tiktok telegram whatsapp paypal apple icloud microsoft github cloudflare netflix steam'.split(' ');
+const KISA='bit.ly tinyurl.com t.co goo.gl is.gd cutt.ly rb.gy shorturl.at ow.ly clck.ru vk.cc t.ly'.split(' ');
+const duz=x=>x.replace(/0/g,'o').replace(/[1i]/g,'l').replace(/rn/g,'m').replace(/vv/g,'w');
+let gizli=[];
+g('ut').addEventListener('paste',e=>{const h=e.clipboardData&&e.clipboardData.getData('text/html');gizli=[];if(!h)return;
+for(const a of new DOMParser().parseFromString(h,'text/html').querySelectorAll('a[href]')){const u=a.getAttribute('href'),t=a.textContent.trim();if(/^https?:/i.test(u)&&t&&t.replace(/\/$/,'')!==u.replace(/\/$/,''))gizli.push(t.slice(0,60)+' → '+u.slice(0,200));}});
+const kart=document.createElement('pre');kart.style.cssText='color:#fc4;white-space:pre-wrap;word-break:break-all';g('uo').before(kart);
+g('ut').addEventListener('input',()=>{kart.textContent='';if(!g('ut').value)gizli=[];});
+g('ub').addEventListener('click',()=>{const m=g('ut').value,R=new Set();
+for(const x of m.matchAll(/(?<![a-z0-9.-])((?:[a-z0-9-]+\.)+[a-z]{2,})(?![a-z0-9-])/gi)){const h=x[1].toLowerCase().replace(/^www\./,''),p=h.split('.');
+if(KISA.includes(h)){R.add(h+': '+L('kısa link, gideceği yer gizli','gysga link, barjak ýeri gizlin'));continue;}
+const i=p.length>2&&['com','co','net','org','gov','edu'].includes(p[p.length-2])?p.length-3:p.length-2,ad=p[i];
+for(const b of MARKA){if(ad===b)break;
+if(duz(ad)===duz(b)){R.add(h+': '+L('taklit olabilir, benziyor: ','galp bolmagy mümkin, meňzeş: ')+b);break;}
+if(ad.split('-').includes(b)||p.slice(0,i).includes(b)){R.add(h+': '+L('içinde marka adı var ama asıl adres: ','marka ady bar, ýöne asyl salgy: ')+p.slice(i).join('.'));break;}}}
+for(const x of m.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g))R.add(x[1]+' → '+x[2]);
+gizli.forEach(x=>R.add(L('Yazının altındaki adres: ','Ýazgynyň aşagyndaky salgy: ')+x));
+kart.textContent=R.size?'⚠ '+[...R].join('\n⚠ '):'';});
+})();
+</script>
 <script src="ortak.js"></script>
