@@ -36,7 +36,17 @@ durum(e.data.length+L(' eşleşme',' gabat gelme')+(e.data.length===500?L(' (ilk
 const el=(t,p)=>Object.assign(document.createElement(t),p);
 const f=el('input',{type:'file',id:'dosya'}),b=el('button',{id:'hepsi',textContent:L('Hepsini bul','Hemmesini tap')}),a=el('a',{id:'liste',hidden:true,textContent:L('Listeyi indir','Sanawy ýükle')});
 a.style.cssText='display:block;margin:8px 0;color:#8ad8ff';$('g').before(f);$('ara').after(b);$('c').before(a);$('g').maxLength=2000000;
-f.onchange=async()=>{const x=f.files[0];if(!x)return;if(x.size>2e6)return durum(L('Sınır 2 MB.','Çäk 2 MB.'));
+const pdfoku=async x=>{if(x.size>10*1024*1024)return durum(L('PDF sınırı 10 MB.','PDF çägi 10 MB.'));
+$('g').value='';$('c').replaceChildren();$('liste').hidden=true;durum(L('PDF okunuyor...','PDF okalýar...'));const K='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';let gorev;
+try{if(!window.pdfjsLib)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=K+'pdf.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s);});
+pdfjsLib.GlobalWorkerOptions.workerSrc=K+'pdf.worker.min.js';
+gorev=pdfjsLib.getDocument({data:new Uint8Array(await x.arrayBuffer())});const d=await gorev.promise,N=Math.min(d.numPages,100);let t='';
+for(let i=1;i<=N&&t.length<2e6;i++){durum(L('Sayfa ','Sahypa ')+i+' / '+N);const p=await d.getPage(i),c=await p.getTextContent();t+=c.items.map(y=>(y.str||'')+(y.hasEOL?'\n':'')).join('')+'\n';p.cleanup();}
+if(!t.trim())return durum(L('Bu PDF’de yazı yok; taranmış resim olabilir.','Bu PDF-de tekst ýok; skan edilen surat bolmagy mümkin.'));
+$('g').value=t.slice(0,2e6);b.click();if(d.numPages>N)durum($('d').textContent+L(' (yalnız ilk 100 sayfa)',' (diňe ilkinji 100 sahypa)'));}
+catch(e){durum(L('PDF okunamadı. Şifreli olabilir ya da internet yok.','PDF okalmady. Parolly bolmagy ýa-da internet ýoklugy mümkin.'));}
+finally{if(gorev)gorev.destroy();}};
+f.onchange=async()=>{const x=f.files[0];if(!x)return;if(/\.pdf$/i.test(x.name)||x.type==='application/pdf')return pdfoku(x);if(x.size>2e6)return durum(L('Sınır 2 MB.','Çäk 2 MB.'));
 const u=new Uint8Array(await x.arrayBuffer());if(u.includes(0))return durum(L('Bu düz yazı dosyası değil (PDF, Word, ZIP okunmaz).','Bu ýönekeý tekst faýly däl (PDF, Word, ZIP okalmaýar).'));
 let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u);}catch(e){t=new TextDecoder('windows-1254').decode(u);}$('g').value=t;b.click();};
 const coz=(m)=>{const R=new Map();const ekle=(k,v)=>{if(v&&v!==k&&!/[\x00-\x08\x0B-\x1F\x7F-\x9F]/.test(v)&&R.size<200)R.set(k,v);};
