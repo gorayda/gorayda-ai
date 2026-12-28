@@ -1,0 +1,37 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sözleşme tarayıcı | Gorayda</title>
+<style>body{background:#000;color:#eee;font:16px sans-serif;margin:0 auto;padding:12px;max-width:600px}a{color:#8ad8ff}h1{font-size:20px;color:#8ad8ff}
+textarea,input,button{font:inherit;background:#06122e;color:#eee;border:1px solid #2a6fdb;border-radius:10px;padding:10px;width:100%;box-sizing:border-box;margin:4px 0;min-height:44px}textarea{min-height:160px}
+.k{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:10px;margin:8px 0;word-break:break-word}.k b{color:#fc4}.ac{color:#8ad8ff}small{color:#9ab}</style></head><body>
+<a id="geri" href="./"></a><h1 id="bas"></h1><input type="file" id="f" accept=".txt,.md,.html,text/*"><textarea id="g"></textarea>
+<button id="tara"></button><p id="d" role="status"></p><div id="l"></div><button id="ai" hidden></button><p><small id="not"></small></p>
+<script>
+let tm=false;try{tm=localStorage.getItem('dil')==='tm';}catch(e){}
+const L=(t,m)=>tm?m:t,$=i=>document.getElementById(i),durum=t=>$('d').textContent=t,AI='https://gorayda.dawutmollyyew31.workers.dev';
+const K=[
+[5,L('Otomatik yenileme','Awtomatik täzelenme'),/auto(matic(ally)?)?[- ]?renew|renews? automatically|recurring (billing|charge|payment)|otomatik (olarak )?(yenilen|uzat)|kendiliğinden yenilen/i],
+[5,L('Para iadesi yok','Pul gaýtarylmaýar'),/non[- ]?refundable|no refunds?|will not (be )?refund|iade (edilmez|yapılmaz|edilmeyecek)|ücret iadesi yapıl?ma/i],
+[5,L('Verileriniz başkalarıyla paylaşılıyor','Maglumatlaryňyz başgalara berilýär'),/(share|sell|disclose|transfer)[^.]{0,80}(third[- ]part|partners|advertisers|affiliates)|(üçüncü (taraf|kişi|şahıs)|iş ortakl)[^.]{0,80}(paylaş|aktar|sat)/i],
+[4,L('Tek taraflı değişiklik','Bir taraplaýyn üýtgetme'),/(we|company)[^.]{0,40}(may|reserves? the right to)[^.]{0,40}(change|modify|amend|update|terminate|suspend)|at (our|its) sole discretion|without (prior )?notice|(önceden )?(haber vermeksizin|bildirimde bulunmaksızın)|tek taraflı/i],
+[5,L('Mahkeme yerine tahkim','Sud ýerine arbitraž'),/arbitration|class[- ]action waiver|waive[^.]{0,60}(jury|class)|tahkim|toplu dava/i],
+[3,L('Sorumluluk reddi','Jogapkärçilikden boýun gaçyrma'),/not (be )?liable|limitation of liability|provided ["“]?as is|sorumlu (tutulamaz|değildir)|sorumluluk kabul etmez/i],
+[3,L('İçeriğiniz üzerinde geniş haklar','Mazmunyňyza giň hukuk'),/(perpetual|irrevocable|royalty[- ]free|sublicens)[^.]{0,80}licen[sc]e|licen[sc]e[^.]{0,80}(perpetual|irrevocable|royalty[- ]free)|süresiz[^.]{0,60}(lisans|kullanım hakkı)|geri alınamaz/i]];
+let S=[],tur=0;
+function tara(){tur++;S=[];$('l').replaceChildren();$('ai').hidden=true;$('not').textContent='';const m=$('g').value;if(!m.trim())return durum(L('Sözleşme yazısını yapıştırın.','Şertnama tekstini goýuň.'));
+if(m.length>5e5)return durum(L('Yazı çok uzun.','Tekst gaty uzyn.'));
+const C=m.replace(/\r/g,'').split(/(?<=[.!?])\s+(?=[\p{Lu}\d"“(])|\n\s*\n/u).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>15),gor=new Set(),A=[];
+C.forEach((c,i)=>{if(gor.has(c))return;gor.add(c);const e=K.filter(k=>k[2].test(c));if(e.length)A.push({c,i,ad:e.map(k=>k[1]),p:e.reduce((t,k)=>t+k[0],0)});});
+const top=A.sort((a,b)=>b.p-a.p).slice(0,8).sort((a,b)=>a.i-b.i);
+for(const x of top){const k=document.createElement('div');k.className='k';const b=document.createElement('b'),p=document.createElement('p'),ac=document.createElement('p');ac.className='ac';b.textContent=x.ad.join(' + ');
+const kisa=x.c.length>500?x.c.slice(0,500)+'…':x.c;p.textContent=kisa;k.append(b,p,ac);$('l').append(k);S.push({c:x.c,ac});}
+durum(top.length?A.length+L(' riskli cümle bulundu, ',' töwekgelli sözlem tapyldy, ')+top.length+L(' tanesi gösteriliyor.',' sanysy görkezilýär.'):L('Riskli kalıp bulunmadı. Bu, sözleşme güvenli demek değildir.','Töwekgelli nusga tapylmady. Bu şertnama howpsuz diýmek däl.'));
+if(S.length){$('ai').hidden=false;$('ai').disabled=false;$('not').textContent=L('Açıkla: yalnız yukarıdaki cümleler yapay zekaya gönderilir, yazının tamamı gönderilmez. Hukuki tavsiye değildir.','Düşündir: diňe ýokardaky sözlemler emeli aňa iberilýär, tekstiň hemmesi däl. Hukuk maslahaty däl.');}}
+$('ai').onclick=async()=>{const benim=tur;$('ai').disabled=true;let hata=0;
+for(const x of S){if(benim!==tur)return;x.ac.textContent='...';const on=L('Bu sözleşme maddesi kullanıcı için ne demek? Türkçe tek sade cümleyle açıkla: ','Bu şertnama bendi ulanyjy üçin nämäni aňladýar? Türkmen dilinde bir sade sözlem bilen düşündir: ');
+try{const r=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({soru:(on+x.c).slice(0,500)})}),j=await r.json();if(!j.cevap)throw 0;x.ac.textContent='→ '+j.cevap;}
+catch(e){hata++;x.ac.textContent=L('Açıklanamadı.','Düşündirip bolmady.');}}
+if(benim===tur&&hata)$('ai').disabled=false;};
+$('tara').onclick=tara;$('g').oninput=()=>{tur++;$('ai').hidden=true;};
+$('f').onchange=async()=>{const f=$('f').files[0];if(!f)return;if(f.size>5e5)return durum(L('Sınır 500 KB.','Çäk 500 KB.'));let t=await f.text();if(/\.html?$/i.test(f.name))t=new DOMParser().parseFromString(t,'text/html').body.textContent;$('g').value=t;tara();};
+$('geri').textContent=L('Geri','Yza');$('bas').textContent=L('Sözleşme tarayıcı','Şertnama barlaýjy');$('tara').textContent=L('Tuzak maddeleri bul','Duzakly bentleri tap');$('ai').textContent=L('Sade dille açıkla','Ýönekeý dilde düşündir');$('g').placeholder=L('Kullanım şartlarını buraya yapıştırın (Türkçe ya da İngilizce)','Ulanyş şertlerini şu ýere goýuň (türkçe ýa-da iňlisçe)');
+</script>
+<script src="tema.js"></script><script src="hud.js"></script><script src="ortak.js"></script></body></html>
