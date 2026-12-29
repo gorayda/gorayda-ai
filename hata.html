@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terminal hata açıklayıcı | Gorayda</title>
+<style>body{background:#01060d;color:#eee;font:16px sans-serif;margin:14px}h1{color:#8ad8ff;font-size:23px}
+textarea{box-sizing:border-box;width:100%;background:#031220;color:#eee;border:1px solid #2a6fdb;padding:10px;font:14px monospace}
+button{width:100%;padding:14px;margin:10px 0;background:#062033;color:#8ad8ff;border:1px solid #8ad8ff;font-size:17px}
+#c{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}small{color:#9ab}a{color:#8ad8ff}</style></head><body>
+<a href="./">← Geri / Yza</a>
+<h1>Terminal kızardı mı? / Terminal gyzardymy?</h1>
+<p>Komutu ve hatayı yapıştır. / Buýrugy we ýalňyşy goýuň.</p>
+<textarea id="h" rows="8" maxlength="2000"></textarea>
+<p>Ne yapmak istiyordun? / Näme etjek bolduň?</p>
+<textarea id="n" rows="2" maxlength="300"></textarea>
+<button id="b">Açıkla / Düşündir</button>
+<div id="c"></div>
+<p><small>Parola ve token yapıştırma. Yapay zeka yanılabilir; anlamadığın komutu çalıştırma.<br>Parol we token goýmaň. Emeli aň ýalňyşyp biler.</small></p>
+<script>
+const $=i=>document.getElementById(i);
+$('b').onclick=async()=>{
+const h=$('h').value.trim(),n=$('n').value.trim();
+if(!h){$('c').textContent='Önce hatayı yapıştır. / Ilki ýalňyşy goýuň.';return;}
+$('b').disabled=true;$('c').textContent='Bakıyorum... / Seredýärin...';
+const soru='Terminal hatasını kısa ve sade açıkla: 1) nerede hata var 2) ne yapmalı (gerekirse komut ver). Tehlikeli komut varsa uyar. Bilgi yetmiyorsa ne yapmak istediğini sor. Kullanıcı hangi dilde yazdıysa o dilde, yazmadıysa Türkçe cevapla.\nAmaç: '+(n||'belirtilmedi')+'\nHata:\n'+h;
+try{const r=await fetch('https://gorayda.dawutmollyyew31.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({soru})});
+const j=await r.json();if(!j.cevap)throw 0;$('c').textContent=j.cevap;}
+catch(e){$('c').textContent='Cevap alınamadı, tekrar dene. / Jogap gelmedi, gaýtadan synanyş.';}
+$('b').disabled=false;};
+</script></body></html>
