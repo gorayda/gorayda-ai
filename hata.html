@@ -32,8 +32,8 @@ if(/rm\s+-\w*[rf]|mkfs|dd\s+if=|(curl|wget)[^|]*\|\s*(ba)?sh/.test(k)){const u=d
 function goster(t){$('c').textContent='';t.split('```').forEach((x,i)=>{if(i%2)kutu(x.replace(/^(bash|sh|shell)?\n/,'').trim());else $('c').append(x.replace(/\*\*|`|^#+ |^\*(?=\()|\*$/gm,''));});}
 async function sor(soru){$('c').textContent='Bakıyorum... / Seredýärin...';$('b').disabled=true;
 try{const r=await fetch('https://gorayda.dawutmollyyew31.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({soru})});
-const j=await r.json();if(!j.cevap)throw 0;goster(j.cevap);}
-catch(e){$('c').textContent='Cevap alınamadı, tekrar dene. / Jogap gelmedi.';}
+const t=await r.text();let j={};try{j=JSON.parse(t)}catch(x){}if(!j.cevap)throw new Error(r.status+' '+t.slice(0,200));goster(j.cevap);}
+catch(e){$('c').textContent='Cevap alınamadı, tekrar dene. / Jogap gelmedi.'+'\n\nSebep: '+e.message;}
 $('b').disabled=false;}
 $('b').onclick=()=>{
 const h=$('h').value.trim(),n=$('n').value.trim();
