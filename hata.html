@@ -29,7 +29,7 @@ const DEFTER=[
 function kutu(k){const p=document.createElement('pre'),b=document.createElement('button');p.textContent=k;p.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#000;border:1px solid #2a6fdb;padding:10px';b.textContent='Kopyala / Göçür';
 b.onclick=async()=>{try{await navigator.clipboard.writeText(k);b.textContent='Kopyalandı ✓';}catch(e){b.textContent='Olmadı, elle seç';}};$('c').append(p,b);
 if(/rm\s+-\w*[rf]|mkfs|dd\s+if=|(curl|wget)[^|]*\|\s*(ba)?sh/.test(k)){const u=document.createElement('p');u.textContent='DİKKAT: silebilir ya da zarar verebilir! / ÜNS BERIŇ!';u.style.color='#f66';$('c').append(u);}}
-function goster(t){$('c').textContent='';t.split('```').forEach((x,i)=>{if(i%2)kutu(x.replace(/^(bash|sh|shell)?\n/,'').trim());else $('c').append(x);});}
+function goster(t){$('c').textContent='';t.split('```').forEach((x,i)=>{if(i%2)kutu(x.replace(/^(bash|sh|shell)?\n/,'').trim());else $('c').append(x.replace(/\*\*|`|^#+ |^\*(?=\()|\*$/gm,''));});}
 async function sor(soru){$('c').textContent='Bakıyorum... / Seredýärin...';$('b').disabled=true;
 try{const r=await fetch('https://gorayda.dawutmollyyew31.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({soru})});
 const j=await r.json();if(!j.cevap)throw 0;goster(j.cevap);}
