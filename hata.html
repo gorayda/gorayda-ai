@@ -30,15 +30,32 @@ function kutu(k){const p=document.createElement('pre'),b=document.createElement(
 b.onclick=async()=>{try{await navigator.clipboard.writeText(k);b.textContent='Kopyalandı ✓';}catch(e){b.textContent='Olmadı, elle seç';}};$('c').append(p,b);
 if(/rm\s+-\w*[rf]|mkfs|dd\s+if=|(curl|wget)[^|]*\|\s*(ba)?sh/.test(k)){const u=document.createElement('p');u.textContent='DİKKAT: silebilir ya da zarar verebilir! / ÜNS BERIŇ!';u.style.color='#f66';$('c').append(u);}}
 function goster(t){$('c').textContent='';t.split('```').forEach((x,i)=>{if(i%2)kutu(x.replace(/^(bash|sh|shell)?\n/,'').trim());else $('c').append(x.replace(/\*\*|`|^#+ |^\*(?=\()|\*$/gm,''));});}
-async function sor(soru){$('c').textContent='Bakıyorum... / Seredýärin...';$('b').disabled=true;
+let KIRP=false;
+function tuzak(h){const r=[],bash=!/^\s*(def |import |from \w+ import|const |let |function \w+\()/m.test(h);
+if(/\|\s*while\s+(IFS=\S*\s+)?read/.test(h))r.push('"| while read": döngü alt kabukta çalışır, değişkenler dışarı çıkmaz. Çözüm: done < dosya');
+if(/[“”]/.test(h))r.push('Eğri tırnak “ ” var. Komutta tırnak olarak kullandıysan düz " yap.');
+if(bash){if(/^[ \t]*[A-Za-z_]\w* +=/m.test(h))r.push('Atamada boşluk olmaz: a = 5 değil, a=5');
+if(/\b(if|while) +\[\[?[^\s\[]/.test(h))r.push('[ işaretinden sonra boşluk koy: [ $a -eq 1 ]');
+const say=re=>(h.match(re)||[]).length;
+if(say(/(^|;)[ \t]*if \[/gm)>say(/(^|;)[ \t]*fi\b/gm))r.push('if var ama kapatan fi eksik.');
+if(say(/(^|;)[ \t]*do\b/gm)>say(/(^|;)[ \t]*done\b/gm))r.push('do var ama kapatan done eksik.');}
+return r;}
+async function sor(soru){
+KIRP=false;if(soru.length>400){KIRP=true;const i=soru.indexOf('\nHata:\n'),bas='Termux hatası. Kısa açıkla, komutu ``` içinde ver.\nAmaç: '+(soru.slice(soru.indexOf('Amaç: ')+6,i).slice(0,70))+'\n';
+const L=soru.slice(i+7).split('\n'),onem=/error|not found|denied|No such|unexpected|Traceback|\| *while|Çıktı|line \d/i,sec=new Set();let kalan=400-bas.length;
+const al=k=>{const u=L[k].length+1;if(!sec.has(k)&&u<=kalan){sec.add(k);kalan-=u;}};
+L.forEach((x,k)=>{if(onem.test(x))al(k);});for(let k=L.length-1;k>=0;k--)al(k);
+soru=(bas+L.filter((x,k)=>sec.has(k)).join('\n')||bas+L.join('\n')).slice(0,400);if(!sec.size)soru=(bas+L.join('\n').slice(-(400-bas.length)));}$('c').textContent='Bakıyorum... / Seredýärin...';$('b').disabled=true;
 try{const r=await fetch('https://gorayda.dawutmollyyew31.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({soru})});
 const t=await r.text();let j={};try{j=JSON.parse(t)}catch(x){}if(!j.cevap)throw new Error(r.status+' '+t.slice(0,200));goster(j.cevap);}
 catch(e){$('c').textContent='Cevap alınamadı, tekrar dene. / Jogap gelmedi.'+'\n\nSebep: '+e.message;}
+if(KIRP){const p=document.createElement('p');p.textContent='Not: yazı uzundu, yalnız önemli satırlar gönderildi.';$('c').append(p);}
 $('b').disabled=false;}
 $('b').onclick=()=>{
 const h=$('h').value.trim(),n=$('n').value.trim();
 if(!h){$('c').textContent='Önce hatayı yapıştır. / Ilki ýalňyşy goýuň.';return;}
 const soru='Ortam: Android Termux (sudo yok, paket için pkg). Hatayı kısa ve sade açıkla: nerede hata var, ne yapmalı. Komutları ``` blokları içinde ver. Tehlikeli komut varsa uyar. Kullanıcının dilinde, belli değilse Türkçe cevapla.\nAmaç: '+(n||'belirtilmedi')+'\nHata:\n'+h;
+const tz=tuzak(h);if(tz.length){$('c').textContent='Tuzak bulundu:\n\n• '+tz.join('\n• ')+'\n';const b=document.createElement('button');b.textContent='Yapay zekaya da sor';b.onclick=()=>sor(soru);$('c').append(b);return;}
 for(const [re,acik,komut] of DEFTER){const m=h.match(re);if(!m)continue;
 $('c').textContent=acik+'\n';if(komut)kutu(komut.replace('$1',()=>m[1]));
 const b=document.createElement('button');b.textContent='Yetmedi, yapay zekaya sor';b.onclick=()=>sor(soru);$('c').append(b);return;}
