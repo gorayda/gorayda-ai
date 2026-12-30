@@ -145,9 +145,11 @@ function anaEkran(){
   kok.textContent='';
   const bk=ekle(kok,'div','','bilgi-kutu');
   ekle(bk,'b','Gorayda AI | Bilgi Tabanlı Rehber');
-  ekle(bk,'p','Cevaplar öncelikle elle hazırlanmış içerikten gelir. Hazır içerik yoksa yapay zeka desteği isteğe bağlı olarak ayrı ve etiketli gösterilir, bu cevapları doğrulayın. Sohbet kutusuna ihtiyacınızı yazın veya bir konu adı girin.');
+  ekle(bk,'p',DIL==='tm'?'Isleýän zadyňyzy ýazyň ýa-da bir mowzuga basyň.':'İhtiyacınızı yazın veya bir başlığa dokunun.');
+  const vit=ekle(bk,'div','','secenekler');
+  [['hata.html','Hata açıklayıcı','Ýalňyşlyk düşündiriji'],['sozlesme.html','Sözleşme tarayıcı','Şertnama barlaýjy'],['karne.html','Bağlantı karnesi','Baglanyşyk bahasy']].forEach(([u,tr,tm])=>{const a=ekle(vit,'a',DIL==='tm'?tm:tr,'konu');a.href=u;a.style.cssText='display:block;text-decoration:none;font-size:1.1em';});
   const ornek=ekle(bk,'div','','secenekler');
-  ['gaz kokusu alırsam','site yapmak istiyorum','telefon yavaş','geliştirici seçenekleri'].forEach(t=>{const o=ekle(ornek,'button',t,'konu');o.onclick=()=>{inp.value=t;gonder();};});
+  ['site yapmak istiyorum','telefon yavaş','geliştirici seçenekleri'].forEach(t=>{const o=ekle(ornek,'button',t,'konu');o.onclick=()=>{inp.value=t;gonder();};});
   const ns=ekle(ornek,'button','Neler sorabilirim?','konu');ns.onclick=()=>{const m={kim:'b',metin:cvr('Bir başlığa dokunun:'),es:KESFET};gecmis.push(m);balonuCiz(m);window.scrollTo(0,document.body.scrollHeight);};
   const bs=ekle(ornek,'button',cvr('Beni şaşırt'),'konu');bs.onclick=async()=>{const n=KESFET[Math.floor(Math.random()*KESFET.length)];if(!veri[n]){try{veri[n]=await getir(n+'.json');}catch(e){return;}}kayitGoster(n,veri[n][Math.floor(Math.random()*veri[n].length)].baslik);};
   const zy=ekle(ornek,'button',cvr('Zaman yolculuğu'),'konu');zy.onclick=()=>{const m={kim:'b',metin:'',zaman:true};gecmis.push(m);balonuCiz(m);window.scrollTo(0,document.body.scrollHeight);};
@@ -208,7 +210,7 @@ function anaEkran(){
   });
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')onerGizle();});
   gnd.addEventListener('click',onerGizle);
-  ekle(bar,'div','Cevaplar önce hazır içerikten gelir. Yapay zeka cevapları ayrı etiketlenir, hatalı olabilir, doğrulayın. Önceki mesajları hatırlamaz, yalnızca son konuyu aklında tutar. Sağlık, hukuk ve para konularında uzmana ya da resmi kaynağa başvurun.','alt-not');
+  ekle(bar,'div',DIL==='tm'?'Emeli aň ýalňyşyp biler. Saglyk we hukukda hünärmene ýüz tutuň.':'Yapay zeka yanılabilir. Sağlık ve hukukta uzmana danışın.','alt-not');
   async function gonder(){
     const ham=inp.value.trim();if(!ham)return;
     inp.value='';
