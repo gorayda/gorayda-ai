@@ -18,7 +18,7 @@ await ac('rontgen.html');
 await dene('Telefon rontgeni',async()=>{$('tb').click();await bekle(1500);return yaz('to').length>40;});
 await dene('Dosya ipuclari',async()=>{dosya('df');await bekle(1000);return yaz('do').includes('deneme.jpg');});
 await dene('Ag nabzi',async()=>{$('nb').click();await bekle(6000);const r=yaz('no');$('nb').click();return /\d+ ms/.test(r);});
-for(const [ad,u] of [['Baglanti karnesi sayfasi','karne.html'],['Blue Team','blue.html'],['Wargame','wargame.html'],['Haker rejimi','haker.html']])await dene(ad,async()=>{await ac(u);return d.body.textContent.length>40;});
+for(const [ad,u] of [['Baglanti karnesi sayfasi','karne.html'],['Blue Team','blue.html'],['Wargame','wargame.html'],['Haker rejimi','haker.html'],['QR okuma','qr.html']])await dene(ad,async()=>{await ac(u);return d.body.textContent.length>40;});
 const p=document.createElement('h3');p.textContent='BITTI: '+iyi+' tamam, '+kotu+' sorun';document.getElementById('s').prepend(p);
 })();
 </script>
