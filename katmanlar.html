@@ -16,6 +16,7 @@ button:active{background:#200}
 #harita{height:60vh;border:1px solid #900;border-radius:8px;margin:6px 0}
 .leaflet-container{background:#0a0000}
 .leaflet-bar a{background:#100!important;color:#f55!important;border-color:#900!important}
+.leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(.8) sepia(1) hue-rotate(-50deg) saturate(6)}
 .panel{background:#0a0000;border:1px solid #900;border-radius:8px;padding:8px;margin:4px 0;font:13px monospace;color:#f88}
 .legend{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#c88;margin:4px 0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;vertical-align:middle}
@@ -40,7 +41,7 @@ button:active{background:#200}
 <script>
 const $=i=>document.getElementById(i);
 const harita=L.map('harita',{zoomControl:true,worldCopyJump:true}).setView([30,30],2);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© CARTO © OSM'}).addTo(harita);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(harita);
 const canvasRenderer=L.canvas({padding:0.5});
 
 const auroraKat=L.layerGroup();
@@ -103,9 +104,13 @@ async function eonetYukle(kat,ad,katId,renk,icon){
   let say=0;
   (d.events||[]).forEach(ev=>{
    const g=ev.geometry[ev.geometry.length-1];
-   if(!g||g.type!=='Point')return;
-   const [lo,la]=g.coordinates;
-   if(Math.abs(la)>84)return;
+   if(!g)return;
+   let lo,la;
+   if(g.type==='Point'){[lo,la]=g.coordinates;}
+   else if(g.type==='Polygon'){const ring=g.coordinates[0]||[];if(!ring.length)return;let sx=0,sy=0;ring.forEach(p=>{sx+=p[0];sy+=p[1];});lo=sx/ring.length;la=sy/ring.length;}
+   else if(g.type==='LineString'){const pts=g.coordinates||[];if(!pts.length)return;let sx=0,sy=0;pts.forEach(p=>{sx+=p[0];sy+=p[1];});lo=sx/pts.length;la=sy/pts.length;}
+   else return;
+   if(isNaN(la)||isNaN(lo)||Math.abs(la)>84)return;
    const tarih=g.date?new Date(g.date).toLocaleDateString('tr-TR'):'';
    const kaynak=ev.sources&&ev.sources[0]?ev.sources[0].url:'#';
    L.circleMarker([la,lo],{radius:6,color:renk,fillColor:renk,fillOpacity:0.85,weight:1,renderer:canvasRenderer})

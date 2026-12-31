@@ -156,10 +156,14 @@ x.onclick=function(){p.style.display='none';};
     var arr=[];
     (d.events||[]).forEach(function(ev){
      var g=ev.geometry[ev.geometry.length-1];
-     if(!g||g.type!=='Point')return;
-     var c=g.coordinates;
-     if(!c||Math.abs(c[1])>84)return;
-     arr.push({lo:c[0],la:c[1],t:ev.title||''});
+     if(!g)return;
+     var lo,la;
+     if(g.type==='Point'){lo=g.coordinates[0];la=g.coordinates[1];}
+     else if(g.type==='Polygon'){var ring=g.coordinates[0]||[];if(!ring.length)return;var sx=0,sy=0;ring.forEach(function(p){sx+=p[0];sy+=p[1];});lo=sx/ring.length;la=sy/ring.length;}
+     else if(g.type==='LineString'){var pts=g.coordinates||[];if(!pts.length)return;var sx=0,sy=0;pts.forEach(function(p){sx+=p[0];sy+=p[1];});lo=sx/pts.length;la=sy/pts.length;}
+     else return;
+     if(isNaN(la)||isNaN(lo)||Math.abs(la)>84)return;
+     arr.push({lo:lo,la:la,t:ev.title||''});
     });
     EON[anahtar]=arr.slice(0,220);
     guncelleBtn(anahtar,EON[anahtar].length);
