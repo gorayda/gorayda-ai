@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yakınımda Radarı | Gorayda Dünya</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:10px}
+h1{font-size:18px;color:#f55;margin:4px 0}
+a{color:#f88}
+.ust{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+input,select{box-sizing:border-box;font:13px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px}
+input{width:110px}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px}
+button:active{background:#200}
+#harita{height:50vh;border:1px solid #900;border-radius:8px;margin:8px 0}
+.leaflet-container{background:#0a0000;filter:hue-rotate(140deg) saturate(1.6) brightness(.75)}
+.leaflet-bar a{background:#100!important;color:#f55!important;border-color:#900!important}
+.uyari{display:none;padding:10px;margin:6px 0;border:1px solid #f00;border-radius:8px;background:#300;color:#fff;text-align:center;font-weight:bold;animation:yanip 1s infinite}
+@keyframes yanip{0%,100%{opacity:1}50%{opacity:.4}}
+.uyari.acik{display:block}
+.panel{background:#0a0000;border:1px solid #900;border-radius:8px;padding:8px;margin:6px 0;font:13px monospace;color:#f88}
+.panel b{color:#ffb454}
+.skor{font-size:15px}
+.skor.dusuk{color:#7f7}
+.skor.orta{color:#ffb454}
+.skor.yuksek{color:#f44}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Yakınımda Ne Oluyor? Radarı</h1>
+
+<div class="ust">
+<input id="lat" type="text" value="39.0" placeholder="Enlem">
+<input id="lon" type="text" value="59.0" placeholder="Boylam">
+<button id="konum">📍 Konumum</button>
+<button id="tara">🔄 Tara</button>
+</div>
+<div class="ust">
+<button data-sehir="Aşkabat" data-la="37.95" data-lo="58.38">Aşkabat</button>
+<button data-sehir="İstanbul" data-la="41.01" data-lo="28.97">İstanbul</button>
+<button data-sehir="Ankara" data-la="39.93" data-lo="32.86">Ankara</button>
+<button data-sehir="İzmir" data-la="38.42" data-lo="27.14">İzmir</button>
+<button data-sehir="Tahran" data-la="35.69" data-lo="51.39">Tahran</button>
+</div>
+
+<div id="uyari" class="uyari"></div>
+<div id="panel" class="panel">Henüz taranmadı.</div>
+<div id="harita"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const USGS='https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson';
+
+const harita=L.map('harita',{zoomControl:true}).setView([39,59],5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(harita);
+
+let katman=L.layerGroup().addTo(harita);
+let merkezMarker=null;
+
+function kmHesapla(la1,lo1,la2,lo2){
+ const R=6371;
+ const dLa=(la2-la1)*Math.PI/180;
+ const dLo=(lo2-lo1)*Math.PI/180;
+ const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+ return 2*R*Math.asin(Math.sqrt(a));
+}
+
+function cizHalkalar(la,lo){
+ katman.clearLayers();
+ if(merkezMarker)katman.removeLayer(merkezMarker);
+ merkezMarker=L.circleMarker([la,lo],{radius:6,color:'#ffb454',fillColor:'#ffb454',fillOpacity:1,weight:2}).addTo(katman);
+ merkezMarker.bindPopup('<b style="font-family:monospace">Üs noktası</b>');
+ [[50,'#ff4444'],[250,'#ff8800'],[1000,'#ffcc00']].forEach(([r,renk])=>{
+  L.circle([la,lo],{radius:r*1000,color:renk,weight:1.5,fill:false,dashArray:'6 6'}).addTo(katman)
+   .bindPopup('<span style="font-family:monospace">'+r+' km yarıçap</span>');
+ });
+}
+
+function buyuklukRenk(m){
+ if(m>=5)return '#ff0000';
+ if(m>=4)return '#ff4444';
+ if(m>=3)return '#ff8800';
+ return '#ffcc00';
+}
+
+async function tara(){
+ const la=parseFloat($('lat').value),lo=parseFloat($('lon').value);
+ if(isNaN(la)||isNaN(lo)){alert('Geçersiz koordinat.');return;}
+ cizHalkalar(la,lo);
+ $('panel').textContent='USGS verisi çekiliyor...';
+ $('uyari').classList.remove('acik');
+
+ let data;
+ try{
+  const r=await fetch(USGS,{cache:'no-store'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  data=await r.json();
+ }catch(e){
+  $('panel').textContent='Veri alınamadı: '+e.message+'\n(İnternet veya CORS engeli olabilir.)';
+  return;
+ }
+
+ const quakes=data.features||[];
+ let ic50=0,ic250=0,ic1000=0,max50=0,max250=0,max1000=0;
+ let tehlikeli=[];
+
+ quakes.forEach(q=>{
+  const c=q.geometry&&q.geometry.coordinates;
+  if(!c||c.length<2)return;
+  const qlo=c[0],qla=c[1],mag=q.properties.mag;
+  const dist=kmHesapla(la,lo,qla,qlo);
+  if(dist<=50){ic50++;if(mag>max50)max50=mag;if(mag>=3)tehlikeli.push(q);}
+  if(dist<=250){ic250++;if(mag>max250)max250=mag;if(mag>=4.5)tehlikeli.push(q);}
+  if(dist<=1000){ic1000++;if(mag>max1000)max1000=mag;if(mag>=5.5)tehlikeli.push(q);}
+  if(dist<=1000){
+   const yaricap=Math.max(4,Math.min(18,mag*2.5));
+   L.circleMarker([qla,qlo],{radius:yaricap,color:buyuklukRenk(mag),fillColor:buyuklukRenk(mag),fillOpacity:.7,weight:1})
+    .addTo(katman)
+    .bindPopup('<div style="font-family:monospace"><b>M'+mag.toFixed(1)+'</b><br>'+q.properties.place+'<br>'+new Date(q.properties.time).toLocaleString('tr-TR')+'<br>'+Math.round(dist)+' km uzakta</div>');
+  }
+ });
+
+ // Tehdit skoru
+ let skor=0;
+ if(max50>=4)skor+=3;else if(max50>=3)skor+=2;else if(ic50>0)skor+=1;
+ if(max250>=5)skor+=3;else if(max250>=4)skor+=2;else if(ic250>0)skor+=1;
+ if(max1000>=6)skor+=3;else if(max1000>=5)skor+=2;else if(ic1000>0)skor+=1;
+ let seviye='dusuk',ad='Düşük';
+ if(skor>=5){seviye='yuksek';ad='YÜKSEK';}
+ else if(skor>=3){seviye='orta';ad='Orta';}
+
+ $('panel').innerHTML=
+  '<div class="skor '+seviye+'"><b>Tehdit Skoru: '+ad+' ('+skor+' puan)</b></div>'+
+  '<div>50 km içi: <b>'+ic50+'</b> deprem (max M'+(max50?max50.toFixed(1):'-')+')</div>'+
+  '<div>250 km içi: <b>'+ic250+'</b> deprem (max M'+(max250?max250.toFixed(1):'-')+')</div>'+
+  '<div>1000 km içi: <b>'+ic1000+'</b> deprem (max M'+(max1000?max1000.toFixed(1):'-')+')</div>'+
+  '<div style="color:#c88;margin-top:6px">Son 7 gün · USGS M2.5+ beslemesi</div>';
+
+ // Uyarı bandı
+ if(tehlikeli.length){
+  const enBuyuk=tehlikeli.reduce((a,b)=>a.properties.mag>b.properties.mag?a:b);
+  $('uyari').textContent='⚠️ DİKKAT: '+tehlikeli.length+' önemli deprem! En büyüğü M'+enBuyuk.properties.mag.toFixed(1)+' — '+enBuyuk.properties.place;
+  $('uyari').classList.add('acik');
+ }
+ harita.setView([la,lo],4);
+}
+
+$('tara').onclick=tara;
+document.querySelectorAll('[data-sehir]').forEach(b=>{
+ b.onclick=()=>{$('lat').value=b.dataset.la;$('lon').value=b.dataset.lo;tara();};
+});
+$('konum').onclick=()=>{
+ if(!navigator.geolocation){alert('Konum desteklenmiyor.');return;}
+ $('konum').textContent='⏳';
+ navigator.geolocation.getCurrentPosition(p=>{
+  $('konum').textContent='📍 Konumum';
+  $('lat').value=p.coords.latitude.toFixed(4);
+  $('lon').value=p.coords.longitude.toFixed(4);
+  tara();
+ },e=>{
+  $('konum').textContent='📍 Konumum';
+  alert('Konum alınamadı: '+e.message);
+ });
+};
+
+// Açılışta Aşkabat'ı tara
+tara();
+</script>
+</body>
+</html>

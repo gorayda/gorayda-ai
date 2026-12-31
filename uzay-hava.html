@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uzay Havası | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:10px}
+h1,h2{font-size:18px;color:#f55;margin:6px 0}
+a{color:#f88}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px;margin:4px 0}
+button:active{background:#200}
+.panel{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;color:#f88}
+.panel b{color:#ffb454}
+.kpbar{position:relative;height:22px;background:#100;border:1px solid #900;border-radius:11px;overflow:hidden;margin:6px 0}
+.kpbar .dolgu{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,#7f7,#ffb454,#f44);transition:width .6s}
+.kpbar .etiket{position:absolute;inset:0;text-align:center;line-height:22px;color:#fff;font-weight:bold;font-size:13px;text-shadow:0 0 3px #000}
+canvas{max-width:100%;display:block;border:1px solid #900;border-radius:8px;background:#000;margin-top:6px}
+.seviye{padding:8px;border-radius:8px;text-align:center;font-weight:bold;margin:6px 0}
+.s0{background:#100;color:#7f7}
+.s1{background:#140000;color:#ffb454}
+.s2{background:#200;color:#f44}
+.s3{background:#300;color:#fff;animation:yanip 1s infinite}
+@keyframes yanip{0%,100%{opacity:1}50%{opacity:.5}}
+.v{color:#c88}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid>div{background:#100;padding:8px;border-radius:8px}
+.grid .etiket2{color:#c88;font-size:11px}
+.grid .deger{color:#f55;font-weight:bold;font-size:14px}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Uzay Havası / Aurora</h1>
+<div class="v">NOAA SWPC canlı verisi · API key gerekmez</div>
+
+<button id="yenile">🔄 Yenile</button>
+<div id="durum" class="panel">Yükleniyor...</div>
+
+<h2>Kp Jeomanyetik İndeks (son 24 saat)</h2>
+<div id="kpbar" class="kpbar"><div class="dolgu" style="width:0%"></div><div class="etiket">—</div></div>
+<canvas id="kpCanvas" width="600" height="140"></canvas>
+
+<h2>Solar Rüzgar (plazma)</h2>
+<div id="ruzgar" class="grid">
+ <div><div class="etiket2">Hız (km/s)</div><div class="deger" id="hiz">—</div></div>
+ <div><div class="etiket2">Yoğunluk (p/cm³)</div><div class="deger" id="yogunluk">—</div></div>
+ <div><div class="etiket2">Sıcaklık (K)</div><div class="deger" id="sicaklik">—</div></div>
+ <div><div class="etiket2">Bz (nT)</div><div class="deger" id="bz">—</div></div>
+</div>
+
+<h2>Aurora Olasılık Haritası</h2>
+<div class="v">Kaynak: NOAA OVATION modeli · 15 dk güncelleme</div>
+<canvas id="auroraCanvas" width="720" height="360"></canvas>
+<div class="v" id="auroraBilgi">Yükleniyor...</div>
+
+<script>
+const $=i=>document.getElementById(i);
+const URLLER={
+ kp:'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
+ aurora:'https://services.swpc.noaa.gov/json/ovation_aurora_latest.json',
+ ruzgar:'https://services.swpc.noaa.gov/products/solar-wind/plasma-1-day.json'
+};
+
+function kpSeviye(k){
+ if(k<4)return{s:0,ad:'Sakin (Quiet)'};
+ if(k<5)return{s:1,ad:'Aktif (Active)'};
+ if(k<6)return{s:2,ad:'G1 Küçük Fırtına'};
+ if(k<7)return{s:2,ad:'G2 Orta Fırtına'};
+ if(k<8)return{s:2,ad:'G3 Güçlü Fırtına'};
+ if(k<9)return{s:3,ad:'G4 Şiddetli Fırtına'};
+ return{s:3,ad:'G5 Aşırı Fırtına'};
+}
+
+async function kpYukle(){
+ const r=await fetch(URLLER.kp,{cache:'no-store'});
+ const d=await r.json();
+ // ilk satır başlık: [time_tag, Kp, estimated_kp, kp]
+ const veri=d.slice(1).map(x=>({t:new Date(x[0]),kp:parseFloat(x[1])}));
+ const son=veri[veri.length-1];
+ const son24=veri.slice(-48); // 3 saat aralıklı yaklaşık 24 saat
+ // barlar
+ const c=$('kpCanvas'),ctx=c.getContext('2d');
+ ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
+ const pad=28,barW=(c.width-pad)/son24.length;
+ son24.forEach((v,i)=>{
+  const h=(v.kp/9)*(c.height-40);
+  const y=c.height-24-h;
+  const renk=v.kp>=5?'#f44':v.kp>=4?'#ffb454':'#7f7';
+  ctx.fillStyle=renk;
+  ctx.fillRect(pad+i*barW+1,y,barW-2,h);
+ });
+ ctx.fillStyle='#c88';ctx.font='11px monospace';
+ ctx.fillText('9',2,16);ctx.fillText('5',2,c.height/2);ctx.fillText('0',2,c.height-24);
+ ctx.strokeStyle='#900';ctx.beginPath();ctx.moveTo(pad,c.height-24);ctx.lineTo(c.width,c.height-24);ctx.stroke();
+
+ const sv=kpSeviye(son.kp);
+ const bar=$('kpbar');
+ bar.querySelector('.dolgu').style.width=(son.kp/9*100)+'%';
+ bar.querySelector('.etiket').textContent='Kp '+son.kp.toFixed(1)+' · '+sv.ad;
+ $('durum').innerHTML='<div class="seviye s'+sv.s+'">'+sv.ad+'</div>'+
+  '<b>Son Kp:</b> '+son.kp.toFixed(1)+' · '+son.t.toLocaleString('tr-TR')+
+  '<br><b>Aurora ihtimali:</b> '+(son.kp>=5?'Yüksek (kutup bölgelerinde)':son.kp>=4?'Orta (yüksek enlemler)':'Düşük')+
+  '<br><b>Kaynak:</b> NOAA SWPC';
+}
+
+function auroraRenk(p){
+ // p: 0-100
+ if(p<=0)return null;
+ const a=Math.min(1,p/100);
+ if(p>=70)return 'rgba(255,255,255,'+a+')';
+ if(p>=50)return 'rgba(255,50,200,'+a+')';
+ if(p>=30)return 'rgba(255,80,80,'+a+')';
+ if(p>=15)return 'rgba(255,150,50,'+a+')';
+ return 'rgba(255,220,100,'+a+')';
+}
+
+async function auroraYukle(){
+ const r=await fetch(URLLER.aurora,{cache:'no-store'});
+ const d=await r.json();
+ const koord=d.coordinates||[]; // [lon, lat, probability]
+ const c=$('auroraCanvas'),ctx=c.getContext('2d');
+ const W=c.width,H=c.height;
+ // arka plan
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ // ekvator çizgisi
+ ctx.strokeStyle='#300';ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+ // ızgara
+ ctx.strokeStyle='#100';ctx.lineWidth=1;
+ for(let la=-60;la<=60;la+=30){const y=H/2-la*H/180;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ for(let lo=-180;lo<=180;lo+=60){const x=(lo+180)/360*W;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+
+ // kutu bazlı çizim (2x2 px)
+ const adim=3;
+ let maxP=0,konum=null;
+ for(const [lo,la,p] of koord){
+  if(p<=5)continue;
+  if(p>maxP){maxP=p;konum={lo,la};}
+  const x=(lo+180)/360*W;
+  const y=H/2-la*H/180;
+  ctx.fillStyle=auroraRenk(p);
+  ctx.fillRect(x,y,adim,adim);
+ }
+ $('auroraBilgi').textContent='En yüksek olasılık: %'+maxP+(konum?' · '+konum.la.toFixed(0)+'° enlem, '+konum.lo.toFixed(0)+'° boylam':'');
+}
+
+async function ruzgarYukle(){
+ try{
+  const r=await fetch(URLLER.ruzgar,{cache:'no-store'});
+  const d=await r.json();
+  // başlık: [time_tag, density, speed, temperature]
+  const son=d[d.length-1];
+  $('yogunluk').textContent=son[1]!=='null'?parseFloat(son[1]).toFixed(2):'—';
+  $('hiz').textContent=son[2]!=='null'?parseFloat(son[2]).toFixed(0):'—';
+  $('sicaklik').textContent=son[3]!=='null'?parseFloat(son[3]).toExponential(1):'—';
+ }catch(e){
+  $('hiz').textContent='—';$('yogunluk').textContent='—';$('sicaklik').textContent='—';
+ }
+ // Bz (magnetometre)
+ try{
+  const r=await fetch('https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json',{cache:'no-store'});
+  const d=await r.json();
+  // başlık: [time_tag, bx, by, bz, ...]
+  const son=d[d.length-1];
+  $('bz').textContent=son[3]!=='null'?parseFloat(son[3]).toFixed(1):'—';
+ }catch(e){$('bz').textContent='—';}
+}
+
+async function hepsiniYenile(){
+ $('durum').textContent='Yükleniyor...';
+ try{await Promise.all([kpYukle(),auroraYukle(),ruzgarYukle()]);}
+ catch(e){$('durum').textContent='Hata: '+e.message+' (CORS veya ağ engeli olabilir)';}
+}
+
+$('yenile').onclick=hepsiniYenile;
+hepsiniYenile();
+</script>
+</body>
+</html>

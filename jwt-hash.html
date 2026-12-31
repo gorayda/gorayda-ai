@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JWT & Hash | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:12px}
+h1,h2{font-size:18px;color:#f55}
+textarea,input[type=text]{box-sizing:border-box;width:100%;font:13px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px}
+textarea{height:16vh}
+button{margin:6px 6px 6px 0;padding:10px 14px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px}
+button:active{background:#200}
+a{color:#f88}
+.kutu{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;white-space:pre-wrap;word-break:break-all}
+.k{color:#ffb454}
+.g{color:#7f7}
+.r{color:#f44}
+.v{color:#c88}
+input[type=file]{color:#f88;margin:6px 0}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+
+<h1>JWT Çözücü</h1>
+<textarea id="jwt" placeholder="eyJhbGciOi... yapıştır"></textarea>
+<button id="jcoz">Çöz</button>
+<div id="jout" class="kutu v">Hazır.</div>
+
+<h2>SHA-256 (Metin / Dosya)</h2>
+<input type="text" id="mt" placeholder="Metin gir...">
+<button id="mhes">Metin SHA-256</button>
+<input type="file" id="df">
+<button id="dhes">Dosya SHA-256</button>
+<div id="hout" class="kutu v">Hazır.</div>
+
+<script>
+const $=i=>document.getElementById(i);
+function b64u(s){
+ s=s.replace(/-/g,'+').replace(/_/g,'/');
+ while(s.length%4)s+='=';
+ const bin=atob(s);
+ const bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ return new TextDecoder().decode(bytes);
+}
+let sayac=null;
+function renkliJson(obj){
+ const s=JSON.stringify(obj,null,2);
+ return s.replace(/"([^"]+)":/g,'"<span class="k">$1</span>":')
+         .replace(/: "([^"]*)"/g,': "<span class="g">$1</span>"');
+}
+function jwtCoz(){
+ if(sayac){clearInterval(sayac);sayac=null;}
+ const t=$('jwt').value.trim();
+ const o=$('jout');
+ if(!t){o.innerHTML='<span class="v">Token boş.</span>';return;}
+ const p=t.split('.');
+ if(p.length!==3){o.innerHTML='<span class="r">Geçersiz JWT: 3 parça olmalı.</span>';return;}
+ let h,pl;
+ try{h=JSON.parse(b64u(p[0]));}catch(e){o.innerHTML='<span class="r">Header çözülemedi.</span>';return;}
+ try{pl=JSON.parse(b64u(p[1]));}catch(e){o.innerHTML='<span class="r">Payload çözülemedi.</span>';return;}
+ let html='<div class="k">HEADER</div>'+renkliJson(h)+'\n<div class="k">PAYLOAD</div>'+renkliJson(pl);
+ if(pl.exp){
+  const expMs=pl.exp*1000;
+  const expStr=new Date(expMs).toLocaleString('tr-TR');
+  html+='\n<div class="k">EXP</div>'+expStr+' ';
+  if(expMs<=Date.now())html+='<span class="r">(SÜRESİ DOLMUŞ)</span>';
+  else{
+   html+='<span id="cd" class="g"></span>';
+   const bit=expMs;
+   const guncelle=()=>{
+    const k=bit-Date.now();
+    if(k<=0){html=html.replace(/<span id="cd"[^>]*>.*?<\/span>/,'<span class="r">(SÜRESİ DOLDU)</span>');o.innerHTML=html;clearInterval(sayac);sayac=null;return;}
+    const sn=Math.floor(k/1000),g=Math.floor(sn/86400),sa=Math.floor(sn%86400/3600),dk=Math.floor(sn%3600/60),s=sn%60;
+    const el=document.getElementById('cd');
+    if(el)el.textContent='kalan: '+g+'g '+sa+'s '+dk+'d '+s+'sn';
+   };
+   o.innerHTML=html;
+   guncelle();
+   sayac=setInterval(guncelle,1000);
+   return;
+  }
+ }
+ o.innerHTML=html;
+}
+$('jcoz').onclick=jwtCoz;
+
+async function sha256Hex(buf){
+ const d=await crypto.subtle.digest('SHA-256',buf);
+ return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+$('mhes').onclick=async()=>{
+ const v=$('mt').value;
+ if(!v){$('hout').textContent='Metin boş.';return;}
+ const buf=new TextEncoder().encode(v);
+ $('hout').textContent=await sha256Hex(buf);
+};
+$('dhes').onclick=async()=>{
+ const f=$('df').files[0];
+ if(!f){$('hout').textContent='Dosya seçilmedi.';return;}
+ const buf=await f.arrayBuffer();
+ $('hout').textContent=f.name+'\n'+f.size+' bayt\n'+await sha256Hex(buf);
+};
+</script>
+</body>
+</html>

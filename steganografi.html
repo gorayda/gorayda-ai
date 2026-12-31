@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steganografi | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:12px}
+h1,h2{font-size:18px;color:#f55}
+textarea,input[type=text]{box-sizing:border-box;width:100%;font:14px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px}
+textarea{height:14vh}
+button{margin:6px 6px 6px 0;padding:10px 14px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px}
+button:active{background:#200}
+a{color:#f88}
+.sekme{display:flex;gap:6px;margin:8px 0}
+.sekme button{flex:1;margin:0}
+.gizli{display:none}
+.kutu{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;white-space:pre-wrap;word-break:break-all;color:#f88}
+.v{color:#c88}
+input[type=file]{color:#f88;margin:6px 0}
+canvas{max-width:100%;border:1px solid #900;border-radius:8px;margin-top:6px}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Steganografi Laboratuvarı</h1>
+<div class="sekme">
+<button id="s1">Gizle</button>
+<button id="s2">Çöz</button>
+</div>
+
+<div id="pGizle">
+<h2>1) Görsel seç + gizli metin yaz</h2>
+<input type="file" id="gResim" accept="image/png">
+<textarea id="gMetin" placeholder="Gizlenecek metin..."></textarea>
+<button id="gYap">Gizle ve PNG indir</button>
+<div id="gCikti" class="kutu v">Hazır.</div>
+<canvas id="gCanvas" width="1" height="1"></canvas>
+</div>
+
+<div id="pCoz" class="gizli">
+<h2>2) Gizli metin olan PNG'yi seç</h2>
+<input type="file" id="cResim" accept="image/png">
+<button id="cYap">Çöz</button>
+<div id="cCikti" class="kutu v">Hazır.</div>
+<canvas id="cCanvas" width="1" height="1"></canvas>
+</div>
+
+<script>
+const $=i=>document.getElementById(i);
+$('s1').onclick=()=>{$('pGizle').classList.remove('gizli');$('pCoz').classList.add('gizli');};
+$('s2').onclick=()=>{$('pCoz').classList.remove('gizli');$('pGizle').classList.add('gizli');};
+
+function resimYukle(file,canvas,cb){
+ const img=new Image();
+ const url=URL.createObjectURL(file);
+ img.onload=()=>{
+  canvas.width=img.width;canvas.height=img.height;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(img,0,0);
+  URL.revokeObjectURL(url);
+  cb(ctx,img.width,img.height);
+ };
+ img.src=url;
+}
+
+function gizle(){
+ const f=$('gResim').files[0];
+ const metin=$('gMetin').value;
+ if(!f){$('gCikti').textContent='PNG seç.';return;}
+ if(!metin){$('gCikti').textContent='Metin boş.';return;}
+ resimYukle(f,$('gCanvas'),(ctx,w,h)=>{
+  const img=ctx.getImageData(0,0,w,h);
+  const d=img.data;
+  const enc=new TextEncoder().encode(metin);
+  const uzunluk=enc.length;
+  // Başlık: 4 bayt uzunluk (big-endian) + veri
+  const toplam=4+uzunluk;
+  const gerekliBit=toplam*8;
+  const kapasite=Math.floor(d.length/4); // her pikselin 1 kanalı (R) kullanılıyor
+  if(gerekliBit>kapasite*8){$('gCikti').textContent='Görsel çok küçük. Gerekli: '+gerekliBit+' bit, kapasite: '+kapasite*8+' bit.';return;}
+  // bit dizisi
+  const bitler=[];
+  bitler.push((uzunluk>>>24)&255,(uzunluk>>>16)&255,(uzunluk>>>8)&255,uzunluk&255);
+  for(const b of enc)bitler.push(b);
+  let idx=0;
+  for(const bayt of bitler){
+   for(let i=7;i>=0;i--){
+    const bit=(bayt>>i)&1;
+    // pikselin R kanalına yaz
+    d[idx]=(d[idx]&0xFE)|bit;
+    idx+=4;
+   }
+  }
+  ctx.putImageData(img,0,0);
+  $('gCikti').textContent='Gömüldü: '+uzunluk+' bayt metin, '+bitler.length*8+' bit. İndiriliyor...';
+  $('gCanvas').toBlob(b=>{
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(b);
+   a.download='gizli.png';
+   a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  },'image/png');
+ });
+}
+
+function coz(){
+ const f=$('cResim').files[0];
+ if(!f){$('cCikti').textContent='PNG seç.';return;}
+ resimYukle(f,$('cCanvas'),(ctx,w,h)=>{
+  const d=ctx.getImageData(0,0,w,h).data;
+  // ilk 32 bit -> uzunluk
+  let uzunluk=0;
+  for(let i=0;i<4;i++){
+   let bayt=0;
+   for(let b=0;b<8;b++){
+    const bit=d[i*32+b*4]&1;
+    bayt=(bayt<<1)|bit;
+   }
+   uzunluk=(uzunluk<<8)|bayt;
+  }
+  if(uzunluk<=0||uzunluk>d.length/4*3){$('cCikti').textContent='Bu görselde gizli veri bulunamadı veya bozuk.';return;}
+  const enc=new Uint8Array(uzunluk);
+  let idx=32;
+  for(let i=0;i<uzunluk;i++){
+   let bayt=0;
+   for(let b=0;b<8;b++){
+    const bit=d[idx]&1;
+    idx+=4;
+    bayt=(bayt<<1)|bit;
+   }
+   enc[i]=bayt;
+  }
+  try{
+   const metin=new TextDecoder().decode(enc);
+   $('cCikti').textContent='Çözülen metin ('+uzunluk+' bayt):\n\n'+metin;
+  }catch(e){
+   $('cCikti').textContent='Çözülemedi (geçersiz UTF-8).';
+  }
+ });
+}
+
+$('gYap').onclick=gizle;
+$('cYap').onclick=coz;
+</script>
+</body>
+</html>

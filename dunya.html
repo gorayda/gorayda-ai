@@ -82,4 +82,40 @@ document.getElementById("kp").onclick=function(){sk.style.display="none";if(hr)h
 c.addEventListener("pointerup",function(){if(p.scale()>6000)sokak()});
 var sd=document.createElement("button");sd.textContent="🗺 Sokaklar";sd.onclick=sokak;document.getElementById("k").appendChild(sd);
 </script>
+<style>
+#ga{position:fixed;right:10px;bottom:10px;z-index:99;font-family:monospace}
+#ga button{margin:0;padding:8px 10px;background:#140000;color:#f55;border:1px solid #900;font-family:monospace;border-radius:8px}
+#gap{display:none;position:fixed;inset:0;background:rgba(5,0,0,.97);z-index:100;overflow:auto;padding:12px;box-sizing:border-box;text-align:left}
+#gap .ic{max-width:720px;margin:0 auto}
+#gap .ust{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#f55;font-size:18px;font-weight:bold}
+#gal a{display:block;padding:12px 14px;margin:6px 0;background:#100;color:#f88;border:1px solid #900;border-radius:8px;text-decoration:none;font-family:monospace;font-size:15px}
+#gal a:active{background:#200}
+</style>
+<div id="ga">
+<button id="gab">🛠 Araçlar</button>
+<div id="gap">
+<div class="ic">
+<div class="ust"><span>🛠 Araçlar</span><button id="gax">✕ Kapat</button></div>
+<div id="gal"></div>
+</div>
+</div>
+</div>
+<script>
+(function(){
+var A=[
+['Sır ve Anahtar Tarayıcı','sir-tarayici.html'],
+['JWT / Hash / Dosya Parmak İzi','jwt-hash.html'],
+['Steganografi Laboratuvarı','steganografi.html'],
+['Regex / Log Avcısı','log-avcisi.html'],
+['Canlı Saha Notu','saha-notu.html'],
+['Yakınımda Radarı','yakinimda.html'],
+['Uzay Havası (Aurora)','uzay-hava.html']
+];
+var L=document.getElementById('gal');
+A.forEach(function(a){var x=document.createElement('a');x.href=a[1];x.textContent=a[0];L.appendChild(x);});
+var b=document.getElementById('gab'),p=document.getElementById('gap'),x=document.getElementById('gax');
+b.onclick=function(){p.style.display='block';};
+x.onclick=function(){p.style.display='none';};
+})();
+</script>
 </body></html>

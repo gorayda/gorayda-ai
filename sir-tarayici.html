@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sır Tarayıcı | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:12px}
+h1{font-size:20px;color:#f55}
+p.aciklama{color:#c88;font-size:13px}
+textarea{box-sizing:border-box;width:100%;height:28vh;font:14px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px}
+button{margin:6px 6px 6px 0;padding:10px 14px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px}
+button:active{background:#200}
+#cikti{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;min-height:40px;color:#f88}
+a{color:#f88}
+.bulgu{border:1px solid #900;border-radius:8px;padding:8px;margin:6px 0;background:#100;font:13px monospace;word-break:break-all}
+.t{color:#ffb454;font-weight:bold}
+.v{color:#c88}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Sır ve Anahtar Sızıntı Tarayıcısı</h1>
+<p class="aciklama">Kod, .env veya log yapıştır; içindeki API anahtarı, token ve özel anahtar kalıplarını yakalar ve maskeler. Her şey cihazında kalır, hiçbir veri dışarı gitmez.</p>
+<textarea id="gir" placeholder="Kod, .env veya log yapıştır..."></textarea>
+<button id="tara">Tara</button>
+<button id="maske">Gizle (maskele)</button>
+<button id="kopya">Kopyala</button>
+<div id="cikti"><span class="v">Hazır.</span></div>
+
+<script>
+const $=i=>document.getElementById(i);
+const KURALLAR=[
+ ['Anthropic API key',/sk-ant-[A-Za-z0-9_\-]{20,}/g],
+ ['OpenAI API key',/\bsk-[A-Za-z0-9_\-]{20,}\b/g],
+ ['GitHub token',/\bgh[pousr]_[A-Za-z0-9]{30,}\b/g],
+ ['AWS Access Key',/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g],
+ ['Google API key',/\bAIza[0-9A-Za-z_\-]{35}\b/g],
+ ['Slack token',/\bxox[baprs]-[A-Za-z0-9\-]{10,}\b/g],
+ ['JWT',/\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{5,}\b/g],
+ ['Bearer token',/Bearer\s+[A-Za-z0-9_\-\.=]{20,}/g],
+ ['Özel anahtar bloğu',/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g],
+ ['Entropi yüksek dizi',/[A-Za-z0-9_\-+=/]{20,}/g]
+];
+function entropi(s){
+ const m={};for(const c of s)m[c]=(m[c]||0)+1;let h=0;const n=s.length;
+ for(const k in m){const p=m[k]/n;h-=p*Math.log2(p);}return h;
+}
+let sonBulgular=[];
+function tara(){
+ const metin=$('gir').value;
+ const cikti=$('cikti');cikti.innerHTML='';
+ if(!metin.trim()){cikti.textContent='Metin boş.';sonBulgular=[];return;}
+ const bulunan=[];
+ for(const [ad,re] of KURALLAR){
+  re.lastIndex=0;let m;
+  while((m=re.exec(metin))!==null){
+   const deger=m[0];
+   if(ad==='Entropi yüksek dizi'){
+    if(deger.length<20||entropi(deger)<3.8)continue;
+    if(bulunan.some(b=>b.bas<=m.index&&b.son>=m.index+deger.length))continue;
+   }
+   bulunan.push({ad,bas:m.index,son:m.index+deger.length,deger});
+  }
+ }
+ bulunan.sort((a,b)=>a.bas-b.bas||b.son-a.son);
+ const temiz=[];let son=-1;
+ for(const b of bulunan){if(b.bas>=son){temiz.push(b);son=b.son;}}
+ sonBulgular=temiz;
+ if(!temiz.length){cikti.textContent='Temiz görünüyor. Bilinen kalıp bulunamadı.';return;}
+ for(const b of temiz){
+  const d=document.createElement('div');d.className='bulgu';
+  const t=document.createElement('div');t.className='t';t.textContent=b.ad;
+  const v=document.createElement('div');v.className='v';
+  const maske=b.deger.length>10?b.deger.slice(0,4)+'…'+b.deger.slice(-4):b.deger;
+  v.textContent='konum '+b.bas+'–'+b.son+' ('+b.deger.length+' karakter) · '+maske;
+  d.appendChild(t);d.appendChild(v);cikti.appendChild(d);
+ }
+ const ozet=document.createElement('div');ozet.className='v';ozet.textContent='Toplam '+temiz.length+' bulgu.';
+ cikti.appendChild(ozet);
+}
+function maskele(){
+ if(!sonBulgular.length)tara();
+ if(!sonBulgular.length)return;
+ let metin=$('gir').value;
+ for(let i=sonBulgular.length-1;i>=0;i--){const b=sonBulgular[i];metin=metin.slice(0,b.bas)+'[GİZLENDİ]'+metin.slice(b.son);}
+ $('gir').value=metin;
+ tara();
+}
+$('tara').onclick=tara;
+$('maske').onclick=maskele;
+$('kopya').onclick=()=>{navigator.clipboard.writeText($('gir').value).then(()=>{$('cikti').textContent='Panoya kopyalandı.';}).catch(()=>{$('cikti').textContent='Kopyalanamadı (izin yok).';});};
+</script>
+</body>
+</html>

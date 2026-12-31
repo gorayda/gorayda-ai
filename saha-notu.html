@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canlı Saha Notu | Gorayda Dünya</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:12px}
+h1{font-size:18px;color:#f55;margin:4px 0}
+a{color:#f88}
+.ust{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+select,input[type=text],textarea{box-sizing:border-box;font:13px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px}
+input[type=text],select{flex:1;min-width:140px}
+textarea{width:100%;height:12vh}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px}
+button:active{background:#200}
+#harita{height:52vh;border:1px solid #900;border-radius:8px;margin:8px 0}
+.leaflet-container{background:#0a0000;filter:hue-rotate(140deg) saturate(1.6) brightness(.75)}
+.leaflet-bar a{background:#100!important;color:#f55!important;border-color:#900!important}
+.not{background:#0a0000;border:1px solid #900;border-radius:8px;padding:8px;margin:4px 0;font:13px monospace;color:#f88}
+.not b{color:#ffb454}
+.say{color:#c88;font-size:12px}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Canlı Saha Notu</h1>
+<div class="say">Notlar yalnızca bu cihazda saklanır (localStorage). 6 saat sonra otomatik silinir. Firebase/Supabase bağlanınca tüm kullanıcılara yayınlanacak.</div>
+
+<div class="ust">
+<select id="tur">
+<option value="yol">🚧 Yol kapalı</option>
+<option value="hava">☀️ Hava açık</option>
+<option value="elektrik">⚡ Elektrik kesintisi</option>
+<option value="kamera">📷 Canlı kamera linki</option>
+<option value="diger">📝 Diğer</option>
+</select>
+<button id="konum">📍 Konumumu bul</button>
+</div>
+<textarea id="metin" placeholder="Kısa açıklama (opsiyonel)"></textarea>
+<div class="ust">
+<button id="ekle">+ Haritaya ekle (haritaya dokun)</button>
+<button id="temizle">Tümünü sil</button>
+<button id="yenile">Yenile</button>
+</div>
+
+<div id="harita"></div>
+<div id="liste"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const ANAHTAR='gorayda_saha_notlari_v1';
+const OMUR=6*3600*1000; // 6 saat
+
+function oku(){
+ try{return JSON.parse(localStorage.getItem(ANAHTAR)||'[]');}catch(e){return [];}
+}
+function yaz(liste){
+ localStorage.setItem(ANAHTAR,JSON.stringify(liste));
+}
+function temizle(){
+ const simdi=Date.now();
+ const liste=oku().filter(n=>simdi-n.zaman<OMUR);
+ yaz(liste);
+ return liste;
+}
+
+const harita=L.map('harita',{zoomControl:true}).setView([39.0,59.0],5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(harita);
+
+let markerKatman=L.layerGroup().addTo(harita);
+let ekleModu=false;
+
+const renkler={yol:'#ff4444',hava:'#ffb454',elektrik:'#ffee44',kamera:'#ff88cc',diger:'#88aaff'};
+const etiketler={yol:'🚧 Yol kapalı',hava:'☀️ Hava açık',elektrik:'⚡ Elektrik kesintisi',kamera:'📷 Canlı kamera',diger:'📝 Diğer'};
+
+function pinCiz(n){
+ const renk=renkler[n.tur]||'#f55';
+ const ikon=L.divIcon({className:'',html:'<div style="background:'+renk+';width:14px;height:14px;border-radius:50%;border:2px solid #000;box-shadow:0 0 8px '+renk+'"></div>',iconSize:[14,14],iconAnchor:[7,7]});
+ const m=L.marker([n.lat,n.lon],{icon:ikon});
+ const kalanDk=Math.max(0,Math.floor((n.zaman+OMUR-Date.now())/60000));
+ const html='<div style="font-family:monospace"><b>'+(etiketler[n.tur]||'Not')+'</b><br>'+(n.metin?n.metin.replace(/</g,'&lt;'):'')+'<br><span style="color:#c88">Kalan: '+kalanDk+' dk</span></div>';
+ m.bindPopup(html);
+ markerKatman.addLayer(m);
+ return m;
+}
+
+function listele(){
+ const liste=temizle();
+ markerKatman.clearLayers();
+ liste.forEach(pinCiz);
+ const L2=$('liste');L2.innerHTML='';
+ if(!liste.length){L2.innerHTML='<div class="say">Henüz not yok.</div>';return;}
+ liste.slice().sort((a,b)=>b.zaman-a.zaman).forEach(n=>{
+  const d=document.createElement('div');d.className='not';
+  const kalanDk=Math.max(0,Math.floor((n.zaman+OMUR-Date.now())/60000));
+  const saat=new Date(n.zaman).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+  d.innerHTML='<b>'+(etiketler[n.tur]||'Not')+'</b> · '+saat+' · kalan '+kalanDk+' dk'+(n.metin?'<br>'+n.metin.replace(/</g,'&lt;'):'');
+  L2.appendChild(d);
+ });
+}
+
+harita.on('click',e=>{
+ if(!ekleModu)return;
+ const n={
+  lat:e.latlng.lat,lon:e.latlng.lng,
+  tur:$('tur').value,
+  metin:$('metin').value.trim(),
+  zaman:Date.now()
+ };
+ const liste=oku();liste.push(n);yaz(liste);
+ ekleModu=false;
+ $('ekle').textContent='+ Haritaya ekle (haritaya dokun)';
+ $('metin').value='';
+ listele();
+});
+
+$('ekle').onclick=()=>{
+ ekleModu=!ekleModu;
+ $('ekle').textContent=ekleModu?'❌ İptal (haritaya dokun)':'+ Haritaya ekle (haritaya dokun)';
+};
+
+$('temizle').onclick=()=>{
+ if(!confirm('Tüm saha notları silinsin mi?'))return;
+ yaz([]);listele();
+};
+$('yenile').onclick=listele;
+
+$('konum').onclick=()=>{
+ if(!navigator.geolocation){alert('Konum desteklenmiyor.');return;}
+ $('konum').textContent='⏳ Bulunuyor...';
+ navigator.geolocation.getCurrentPosition(p=>{
+  harita.setView([p.coords.latitude,p.coords.longitude],13);
+  ekleModu=true;
+  $('ekle').textContent='❌ İptal (haritaya dokun)';
+  $('konum').textContent='📍 Konumumu bul';
+ },e=>{
+  $('konum').textContent='📍 Konumumu bul';
+  alert('Konum alınamadı: '+e.message);
+ });
+};
+
+// Sayfa açıkken kalan dakikaları güncelle (dakikada bir)
+setInterval(listele,60000);
+listele();
+</script>
+</body>
+</html>

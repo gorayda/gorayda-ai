@@ -1,6 +1,10 @@
-const C='gorayda-1';
-const ON=['./','app2.js','blue.html','araclar.html','rontgen.html','tema.js','pwa.js'];
+const C='gorayda-2';
+const ON=['./','app2.js','blue.html','araclar.html','rontgen.html','tema.js','pwa.js','dunya.html','sir-tarayici.html','jwt-hash.html','steganografi.html','log-avcisi.html','saha-notu.html','yakinimda.html','uzay-hava.html'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(ON.map(u=>c.add(u).catch(()=>{})))));});
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const ks=await caches.keys();
+ await Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)));
+ await self.clients.claim();
+})()));
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||new URL(q.url).origin!==location.origin)return;
 e.respondWith(fetch(q).then(r=>{if(r.status===200){const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(q,k)));}return r;}).catch(()=>caches.match(q).then(r=>r||Response.error())));});

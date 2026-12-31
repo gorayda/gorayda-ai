@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Avcısı | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:12px}
+h1{font-size:18px;color:#f55}
+textarea,input[type=text]{box-sizing:border-box;width:100%;font:13px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px}
+textarea{height:22vh}
+button{margin:4px 4px 4px 0;padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px}
+button:active{background:#200}
+a{color:#f88}
+.filtreler{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.filtreler button{flex:0 0 auto}
+#vurgu{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;white-space:pre-wrap;word-break:break-all;color:#f88;max-height:40vh;overflow:auto}
+mark{background:#600;color:#ffb454;padding:0 1px}
+#liste{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;font:13px monospace;white-space:pre-wrap;word-break:break-all;color:#f88;max-height:28vh;overflow:auto}
+.v{color:#c88}
+.say{color:#c88;font-size:13px;margin:4px 0}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Regex / Log Avcısı</h1>
+
+<textarea id="gir" placeholder="Log, HTML veya metin yapıştır..."></textarea>
+
+<div class="filtreler">
+<button data-re="https?://[^\s\"'<>]+">URL'ler</button>
+<button data-re="[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}">E-postalar</button>
+<button data-re="\b(?:\d{1,3}\.){3}\d{1,3}\b">IPv4</button>
+<button data-re="\b\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}\b">IP:Port</button>
+<button data-re="\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b">Tarihler</button>
+<button data-re="\b[0-9a-fA-F]{32,}\b">Hex hash</button>
+<button id="temizle">Temizle</button>
+</div>
+
+<input type="text" id="ozel" placeholder="Kendi desenin (regex, örn: \berror\b)">
+<button id="uygula">Deseni Uygula</button>
+<button id="txt">.txt indir</button>
+<button id="json">.json indir</button>
+
+<div class="say" id="sayac">Eşleşme yok.</div>
+<div id="vurgu"><span class="v">Metin gir veya hazır filtre seç.</span></div>
+<div id="liste"></div>
+
+<script>
+const $=i=>document.getElementById(i);
+let sonEslesmeler=[];
+
+function kacis(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+
+function uygula(reKaynak){
+ const metin=$('gir').value;
+ if(!metin){$('vurgu').textContent='Metin boş.';$('liste').textContent='';$('sayac').textContent='Eşleşme yok.';sonEslesmeler=[];return;}
+ let re;
+ try{re=new RegExp(reKaynak,'g');}
+ catch(e){$('sayac').textContent='Geçersiz desen: '+e.message;return;}
+ const eslesmeler=[];
+ let m;
+ while((m=re.exec(metin))!==null){
+  if(m[0]===''){re.lastIndex++;continue;}
+  eslesmeler.push({deger:m[0],bas:m.index,son:m.index+m[0].length});
+  if(eslesmeler.length>5000)break;
+ }
+ sonEslesmeler=eslesmeler;
+ $('sayac').textContent=eslesmeler.length+' eşleşme bulundu.';
+ // vurgulama
+ let html='',son=0;
+ for(const e of eslesmeler){
+  if(e.bas<son)continue;
+  html+=kacis(metin.slice(son,e.bas))+'<mark>'+kacis(e.deger)+'</mark>';
+  son=e.son;
+ }
+ html+=kacis(metin.slice(son));
+ $('vurgu').innerHTML=html||'<span class="v">Eşleşme yok.</span>';
+ // liste (tekil)
+ const tekil=[...new Set(eslesmeler.map(e=>e.deger))];
+ $('liste').textContent=tekil.join('\n');
+}
+
+document.querySelectorAll('.filtreler button[data-re]').forEach(b=>{
+ b.onclick=()=>{ $('ozel').value=b.dataset.re; uygula(b.dataset.re); };
+});
+$('uygula').onclick=()=>{const d=$('ozel').value;if(!d){$('sayac').textContent='Desen boş.';return;}uygula(d);};
+$('temizle').onclick=()=>{$('gir').value='';$('ozel').value='';$('vurgu').innerHTML='<span class="v">Temizlendi.</span>';$('liste').textContent='';$('sayac').textContent='Eşleşme yok.';sonEslesmeler=[];};
+
+function indir(icerik,ad,tur){
+ const b=new Blob([icerik],{type:tur});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(b);
+ a.download=ad;
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$('txt').onclick=()=>{
+ const tekil=[...new Set(sonEslesmeler.map(e=>e.deger))];
+ if(!tekil.length){$('sayac').textContent='İndirilecek eşleşme yok.';return;}
+ indir(tekil.join('\n'),'log-avcisi.txt','text/plain;charset=utf-8');
+};
+$('json').onclick=()=>{
+ const tekil=[...new Set(sonEslesmeler.map(e=>e.deger))];
+ if(!tekil.length){$('sayac').textContent='İndirilecek eşleşme yok.';return;}
+ indir(JSON.stringify({adet:tekil.length,eslesmeler:tekil},null,2),'log-avcisi.json','application/json;charset=utf-8');
+};
+</script>
+</body>
+</html>
