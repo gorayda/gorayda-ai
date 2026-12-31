@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf-8><title>arac-test.html</title>
+<body style="background:#111;color:#eee;font:16px sans-serif;padding:16px">
+<h3>6 Araç Otomatik Kontrol</h3>
+<div id=ozet style="font-size:20px;margin:10px 0">Kontrol ediliyor...</div>
+<ul id=liste></ul>
+<script>
+const files=["csv-temizle.html","csv-json.html","tablo-md.html","altyazi.html","altyazi-zaman.html","barkod.html"];
+(async()=>{
+  let ok=0,err=0;
+  for(const f of files){
+    const li=document.createElement("li");
+    try{
+      const r=await fetch(f);
+      const t=await r.text();
+      const hasLogic=t.includes("b.onclick")&&t.includes("Ornek")&&t.includes("Kopyala")&&t.includes("Indir");
+      const hasBar=f!=="barkod.html"||t.includes("<svg");
+      if(r.ok&&hasLogic&&hasBar){ok++;li.textContent="OK - "+f;}
+      else{err++;li.textContent="HATA - "+f;}
+    }catch(_){err++;li.textContent="HATA - "+f;}
+    liste.appendChild(li);
+  }
+  ozet.textContent=`Bitti ${ok} / ${files.length}  |  HATA ${err}`;
+})();
+</script>

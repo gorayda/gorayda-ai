@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiril - Latin Türkmençe Çevirici</title>
+<style>body{font-family:sans-serif;background:#111;color:#eee;padding:16px}textarea{box-sizing:border-box;width:100%;height:35vh;font-size:18px;margin:6px 0}button{font-size:18px;padding:10px;margin:4px 4px 4px 0}a{color:#8cf}</style>
+</head>
+<body>
+<a href="./">← Gorayda</a>
+<h1>Kiril / Latin</h1>
+<textarea id="g" placeholder="Teksti giriziň..."></textarea>
+<button onclick="cevir(KL)">Кирил → Latyn</button>
+<button onclick="cevir(LK)">Latyn → Кирил</button>
+<textarea id="c" readonly></textarea>
+<script>
+var k="а б в г д ё ж җ з и й к л м н ң о ө п р с т у ү ф х ц ч ш щ ъ ы ь э ә ю я".split(" ");
+var l="a,b,w,g,d,ýo,ž,j,z,i,ý,k,l,m,n,ň,o,ö,p,r,s,t,u,ü,f,h,ts,ç,ş,şç,,y,,e,ä,ýu,ýa".split(",");
+function buyut(a,b){return a!==a.toLowerCase()?b.charAt(0).toUpperCase()+b.slice(1):b}
+function KL(m){return m.replace(/[\u0400-\u04FF]/g,function(h,i){var a=h.toLowerCase();
+ if(a==="е"){var o=(m[i-1]||" ").toLowerCase();return buyut(h,/[аеёиоөуүыэәюяъь]/.test(o)||!/[\u0400-\u04FF]/.test(o)?"ýe":"e")}
+ var n=k.indexOf(a);return n<0?h:buyut(h,l[n])})}
+function LK(m){return m.replace(/ý[aoue]|şç|ts|[a-zäçňöşüýž]/gi,function(h,i){var a=h.toLowerCase();
+ if(a==="ýe")return buyut(h,"е");
+ if(a==="e"){var o=(m[i-1]||" ").toLowerCase();return buyut(h,/[aeiouyäöü]/.test(o)||!/[a-zäçňöşüýž]/.test(o)?"э":"е")}
+ if(a==="ts")return buyut(h,"тс");
+ var n=l.indexOf(a);return n<0?h:buyut(h,k[n])})}
+function cevir(f){document.getElementById("c").value=f(document.getElementById("g").value.normalize("NFC"))}
+</script>
+</body>
+</html>
