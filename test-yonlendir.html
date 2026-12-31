@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Yönlendirici | Gorayda</title>
+<style>
+body{background:#000814;color:#6af;font:16px monospace;margin:0;padding:20px;text-align:center}
+h1{font-size:20px;color:#8ad8ff;margin:8px 0}
+a{color:#6af}
+.kutu{background:#06122e;border:1px solid #2a6fdb;border-radius:10px;padding:16px;margin:20px auto;max-width:420px;box-shadow:0 0 12px #12306a}
+button{padding:12px 18px;font:inherit;background:#06122e;color:#6af;border:1px solid #2a6fdb;border-radius:8px;margin:8px 4px}
+button:active{background:#12306a}
+.v{color:#9aa;font-size:13px}
+.geri{display:inline-block;margin-bottom:10px}
+</style>
+</head>
+<body>
+<a class="geri" href="./">← Gorayda</a>
+<h1>Test Yönlendirici</h1>
+<div class="kutu">
+<p>Otomatik test sayfasına yönlendiriliyorsunuz...</p>
+<button id="git">Şimdi git</button>
+<p class="v">Yönlendirilmezsen butona bas.</p>
+</div>
+<script>
+setTimeout(function(){location.href='test.html';},2000);
+document.getElementById('git').onclick=function(){location.href='test.html';};
+</script>
+</body>
+</html>
