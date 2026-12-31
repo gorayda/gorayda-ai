@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canlı Katmanlar | Gorayda Dünya</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:10px}
+h1{font-size:18px;color:#f55;margin:4px 0}
+a{color:#f88}
+.ust{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px}
+button.aktif{background:#400;color:#fff;border-color:#f00}
+button:active{background:#200}
+#harita{height:60vh;border:1px solid #900;border-radius:8px;margin:6px 0}
+.leaflet-container{background:#0a0000}
+.leaflet-bar a{background:#100!important;color:#f55!important;border-color:#900!important}
+.panel{background:#0a0000;border:1px solid #900;border-radius:8px;padding:8px;margin:4px 0;font:13px monospace;color:#f88}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#c88;margin:4px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;vertical-align:middle}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Canlı Katmanlar</h1>
+<div class="ust">
+<button data-kat="aurora" class="aktif">🌌 Aurora</button>
+<button data-kat="yangin">🔥 Yangınlar</button>
+<button data-kat="volkan">🌋 Volkanlar</button>
+<button data-kat="firtina">🌀 Fırtınalar</button>
+<button data-kat="hepsi">🗺 Hepsi</button>
+<button id="yenile">🔄 Yenile</button>
+</div>
+<div class="panel" id="durum">Yükleniyor...</div>
+<div id="harita"></div>
+<div class="legend" id="legend"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const harita=L.map('harita',{zoomControl:true,worldCopyJump:true}).setView([30,30],2);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© CARTO © OSM'}).addTo(harita);
+const canvasRenderer=L.canvas({padding:0.5});
+
+const auroraKat=L.layerGroup();
+const yanginKat=L.layerGroup();
+const volkanKat=L.layerGroup();
+const firtinaKat=L.layerGroup();
+let guncelKat='aurora';
+
+function toggleLayers(){
+ const all={aurora:auroraKat,yangin:yanginKat,volkan:volkanKat,firtina:firtinaKat};
+ for(const id in all){
+  const kat=all[id];
+  const goster = (guncelKat===id || guncelKat==='hepsi');
+  const varMi = harita.hasLayer(kat);
+  if(goster && !varMi) kat.addTo(harita);
+  else if(!goster && varMi) harita.removeLayer(kat);
+ }
+}
+
+function legendYenile(){
+ const L2=$('legend');L2.innerHTML='';
+ const katlar={
+  aurora:[['#ffcc44','%15-25'],['#ff4444','%25-40'],['#ff44aa','%40-60'],['#ff00ff','%60+']],
+  yangin:[['#ff6600','🔥 Yangın']],
+  volkan:[['#ff0000','🌋 Volkan']],
+  firtina:[['#00aaff','🌀 Fırtına']],
+  hepsi:[['#ffcc44','Aurora'],['#ff6600','🔥 Yangın'],['#ff0000','🌋 Volkan'],['#00aaff','🌀 Fırtına']]
+ };
+ (katlar[guncelKat]||[]).forEach(([c,t])=>{
+  const s=document.createElement('span');
+  s.innerHTML='<span class="dot" style="background:'+c+'"></span>'+t;
+  L2.appendChild(s);
+ });
+}
+
+async function auroraYukle(){
+ auroraKat.clearLayers();
+ try{
+  const r=await fetch('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json',{cache:'no-store'});
+  const d=await r.json();
+  const koord=(d.coordinates||[]).filter(p=>p[2]>=15 && Math.abs(p[1])<=84);
+  koord.sort((a,b)=>b[2]-a[2]);
+  const kesit=koord.slice(0,1500);
+  kesit.forEach(([lo,la,p])=>{
+   const renk=p>=60?'#ff00ff':p>=40?'#ff44aa':p>=25?'#ff4444':'#ffcc44';
+   const r2=Math.max(2,Math.min(8,p/10));
+   L.circleMarker([la,lo],{radius:r2,color:renk,fillColor:renk,fillOpacity:0.75,weight:0,opacity:0,renderer:canvasRenderer})
+    .bindPopup('<div style="font-family:monospace"><b>Aurora %'+p+'</b><br>Enlem: '+la.toFixed(1)+'°<br>Boylam: '+lo.toFixed(1)+'°</div>')
+    .addTo(auroraKat);
+  });
+  return 'Aurora: '+kesit.length+' nokta (≥%15)';
+ }catch(e){return 'Aurora hata: '+e.message;}
+}
+
+async function eonetYukle(kat,ad,katId,renk,icon){
+ kat.clearLayers();
+ try{
+  const r=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category='+katId,{cache:'no-store'});
+  const d=await r.json();
+  let say=0;
+  (d.events||[]).forEach(ev=>{
+   const g=ev.geometry[ev.geometry.length-1];
+   if(!g||g.type!=='Point')return;
+   const [lo,la]=g.coordinates;
+   if(Math.abs(la)>84)return;
+   const tarih=g.date?new Date(g.date).toLocaleDateString('tr-TR'):'';
+   const kaynak=ev.sources&&ev.sources[0]?ev.sources[0].url:'#';
+   L.circleMarker([la,lo],{radius:6,color:renk,fillColor:renk,fillOpacity:0.85,weight:1,renderer:canvasRenderer})
+    .bindPopup('<div style="font-family:monospace"><b>'+icon+' '+(ev.title||'')+'</b><br>'+tarih+'<br><a href="'+kaynak+'" target="_blank" rel="noopener">Kaynak</a></div>')
+    .addTo(kat);
+   say++;
+  });
+  return ad+': '+say+' olay';
+ }catch(e){return ad+' hata: '+e.message;}
+}
+
+async function yukle(){
+ $('durum').textContent='Yükleniyor...';
+ toggleLayers();
+ legendYenile();
+ const sonuc=[];
+ if(guncelKat==='aurora'||guncelKat==='hepsi'){
+  if(auroraKat.getLayers().length===0) sonuc.push(await auroraYukle()); else sonuc.push('Aurora: önbellek');
+ }
+ if(guncelKat==='yangin'||guncelKat==='hepsi'){
+  if(yanginKat.getLayers().length===0) sonuc.push(await eonetYukle(yanginKat,'Yangın','wildfires','#ff6600','🔥')); else sonuc.push('Yangın: önbellek');
+ }
+ if(guncelKat==='volkan'||guncelKat==='hepsi'){
+  if(volkanKat.getLayers().length===0) sonuc.push(await eonetYukle(volkanKat,'Volkan','volcanoes','#ff0000','🌋')); else sonuc.push('Volkan: önbellek');
+ }
+ if(guncelKat==='firtina'||guncelKat==='hepsi'){
+  if(firtinaKat.getLayers().length===0) sonuc.push(await eonetYukle(firtinaKat,'Fırtına','severeStorms','#00aaff','🌀')); else sonuc.push('Fırtına: önbellek');
+ }
+ $('durum').textContent=sonuc.join(' · ')||'Hazır.';
+}
+
+document.querySelectorAll('[data-kat]').forEach(b=>{
+ b.onclick=()=>{
+  document.querySelectorAll('[data-kat]').forEach(x=>x.classList.remove('aktif'));
+  b.classList.add('aktif');
+  guncelKat=b.dataset.kat;
+  yukle();
+ };
+});
+
+$('yenile').onclick=()=>{
+ auroraKat.clearLayers();yanginKat.clearLayers();volkanKat.clearLayers();firtinaKat.clearLayers();
+ yukle();
+};
+
+if(location.hash){
+ const h=location.hash.slice(1);
+ const btn=document.querySelector('[data-kat="'+h+'"]');
+ if(btn)btn.click();else yukle();
+} else yukle();
+</script>
+</body>
+</html>

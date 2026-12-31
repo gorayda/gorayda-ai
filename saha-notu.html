@@ -37,6 +37,8 @@ button:active{background:#200}
 <option value="diger">📝 Diğer</option>
 </select>
 <button id="konum">📍 Konumumu bul</button>
+<button id="dunyaView">🌍 Dünya</button>
+<button id="dunyaView">🌍 Dünya</button>
 </div>
 <textarea id="metin" placeholder="Kısa açıklama (opsiyonel)"></textarea>
 <div class="ust">
@@ -97,8 +99,18 @@ function listele(){
   const d=document.createElement('div');d.className='not';
   const kalanDk=Math.max(0,Math.floor((n.zaman+OMUR-Date.now())/60000));
   const saat=new Date(n.zaman).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
-  d.innerHTML='<b>'+(etiketler[n.tur]||'Not')+'</b> · '+saat+' · kalan '+kalanDk+' dk'+(n.metin?'<br>'+n.metin.replace(/</g,'&lt;'):'');
+  d.innerHTML='<b>'+(etiketler[n.tur]||'Not')+'</b> · '+saat+' · kalan '+kalanDk+' dk'+(n.metin?'<br>'+n.metin.replace(/</g,'&lt;'):'')+' <button data-paylas="'+n.zaman+'" style="padding:4px 8px;font-size:12px">🔗</button>';
   L2.appendChild(d);
+ });
+ L2.querySelectorAll('[data-paylas]').forEach(b=>{
+  b.onclick=()=>{
+   const z=parseInt(b.dataset.paylas);
+   const n=oku().find(x=>x.zaman===z);
+   if(!n)return;
+   const url=location.origin+location.pathname+'#pin='+n.lat.toFixed(4)+','+n.lon.toFixed(4)+','+n.tur+','+encodeURIComponent(n.metin||'');
+   if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>alert('Link kopyalandı:\n'+url)).catch(()=>prompt('Link:',url));}
+   else prompt('Link:',url);
+  };
  });
 }
 
@@ -141,6 +153,48 @@ $('konum').onclick=()=>{
   alert('Konum alınamadı: '+e.message);
  });
 };
+
+$('dunyaView').onclick=()=>harita.setView([20,30],2);
+
+function hashKontrol(){
+ const h=location.hash;
+ if(!h.startsWith('#pin='))return;
+ try{
+  const parts=h.slice(5).split(',');
+  if(parts.length<3)return;
+  const lat=parseFloat(parts[0]),lon=parseFloat(parts[1]),tur=parts[2],metin=parts[3]?decodeURIComponent(parts[3]):'';
+  if(isNaN(lat)||isNaN(lon))return;
+  if(confirm('Paylaşılan pin eklensin mi?\n'+(etiketler[tur]||tur)+'\n'+lat.toFixed(4)+', '+lon.toFixed(4))){
+   const n={lat,lon,tur,metin,zaman:Date.now()};
+   const liste=oku();liste.push(n);yaz(liste);
+   harita.setView([lat,lon],10);
+   listele();
+  }
+  history.replaceState(null,'',location.pathname);
+ }catch(e){}
+}
+hashKontrol();
+
+$('dunyaView').onclick=()=>harita.setView([20,30],2);
+
+function hashKontrol(){
+ const h=location.hash;
+ if(!h.startsWith('#pin='))return;
+ try{
+  const parts=h.slice(5).split(',');
+  if(parts.length<3)return;
+  const lat=parseFloat(parts[0]),lon=parseFloat(parts[1]),tur=parts[2],metin=parts[3]?decodeURIComponent(parts[3]):'';
+  if(isNaN(lat)||isNaN(lon))return;
+  if(confirm('Paylaşılan pin eklensin mi?\n'+(etiketler[tur]||tur)+'\n'+lat.toFixed(4)+', '+lon.toFixed(4))){
+   const n={lat,lon,tur,metin,zaman:Date.now()};
+   const liste=oku();liste.push(n);yaz(liste);
+   harita.setView([lat,lon],10);
+   listele();
+  }
+  history.replaceState(null,'',location.pathname);
+ }catch(e){}
+}
+hashKontrol();
 
 // Sayfa açıkken kalan dakikaları güncelle (dakikada bir)
 setInterval(listele,60000);

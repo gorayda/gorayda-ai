@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bölge Brifingi | Gorayda Dünya</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:10px}
+h1{font-size:18px;color:#f55;margin:4px 0}
+a{color:#f88}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px}
+button:active{background:#200}
+input,select{box-sizing:border-box;font:13px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px;width:100%}
+#harita{height:50vh;border:1px solid #900;border-radius:8px;margin:8px 0}
+.leaflet-container{background:#0a0000}
+.leaflet-bar a{background:#100!important;color:#f55!important;border-color:#900!important}
+.kart{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;color:#f88}
+.kart .bas{color:#f55;font-size:15px;font-weight:bold;border-bottom:1px solid #900;padding-bottom:4px;margin-bottom:6px}
+.satir{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dotted #300}
+.satir:last-child{border:0}
+.satir span:first-child{color:#c88}
+.satir span:last-child{color:#f55;font-weight:bold;text-align:right}
+details{margin:8px 0;background:#0a0000;border:1px solid #900;border-radius:8px;padding:6px}
+summary{color:#f55;cursor:pointer;padding:4px 0}
+.v{color:#c88;font-size:12px}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Bölge Brifingi</h1>
+<div class="kart" id="ipucu">Haritaya dokun → o nokta için anlık brifing kartı açılır.<br>Veriler: Open-Meteo (hava), USGS (deprem), Nominatim (yer adı).</div>
+<div id="harita"></div>
+<div id="sonuc"></div>
+
+<details>
+<summary>⚙️ Ayarlar: AI özeti için LLM anahtarı (opsiyonel)</summary>
+<div style="padding:6px 0">
+<div class="v" style="margin-bottom:4px">Groq / OpenAI / OpenRouter API key. Girersen brifingin sonunda AI özeti eklenir. Anahtar sadece bu cihazda (localStorage) saklanır.</div>
+<input id="key" type="text" placeholder="API key (sk-... / gsk_... / sk-or-...)">
+<div style="margin-top:6px;display:flex;gap:6px">
+<select id="prov" style="flex:1">
+<option value="groq">Groq</option>
+<option value="openai">OpenAI</option>
+<option value="openrouter">OpenRouter</option>
+</select>
+<button id="kaydet">Kaydet</button>
+<button id="sil">Sil</button>
+</div>
+</div>
+</details>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const harita=L.map('harita',{zoomControl:true}).setView([39,59],5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OSM'}).addTo(harita);
+
+function ayarOku(){try{return JSON.parse(localStorage.getItem('gorayda_brifing_ayar')||'{}');}catch(e){return {};}}
+function ayarYaz(a){localStorage.setItem('gorayda_brifing_ayar',JSON.stringify(a));}
+(function(){const a=ayarOku();if(a.key)$('key').value=a.key;if(a.prov)$('prov').value=a.prov;})();
+$('kaydet').onclick=()=>{ayarYaz({key:$('key').value.trim(),prov:$('prov').value});$('ipucu').textContent='Ayarlar kaydedildi.';};
+$('sil').onclick=()=>{localStorage.removeItem('gorayda_brifing_ayar');$('key').value='';$('ipucu').textContent='Ayarlar silindi.';};
+
+function havaDesc(k){
+ if(k===0)return 'Açık';
+ if(k<=3)return 'Az bulutlu';
+ if(k<=48)return 'Sisli';
+ if(k<=57)return 'Çisenti';
+ if(k<=67)return 'Yağmurlu';
+ if(k<=77)return 'Karlı';
+ if(k<=82)return 'Sağanak';
+ if(k<=86)return 'Kar sağanağı';
+ return 'Fırtına';
+}
+
+function km(la1,lo1,la2,lo2){
+ const R=6371,dLa=(la2-la1)*Math.PI/180,dLo=(lo2-lo1)*Math.PI/180;
+ const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+ return 2*R*Math.asin(Math.sqrt(a));
+}
+
+let sonFetch=0;
+async function brifingYap(lat,lon){
+ if(Date.now()-sonFetch<1200){$('sonuc').innerHTML='<div class="kart">Çok hızlı dokundun. 1 saniye bekle.</div>';return;}
+ sonFetch=Date.now();
+ $('sonuc').innerHTML='<div class="kart">Veriler çekiliyor...</div>';
+ const s={lat,lon,baslik:'Bölge Brifingi',deprem:null,hava:null,saat:null,yer:null};
+
+ const isler=[
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=sunrise,sunset&timezone=auto&forecast_days=1',{cache:'no-store'})
+   .then(r=>r.json()).then(d=>{
+    if(d.current){
+     s.hava={
+      temp:d.current.temperature_2m.toFixed(1),
+      feel:d.current.apparent_temperature.toFixed(1),
+      hum:d.current.relative_humidity_2m,
+      wind:d.current.wind_speed_10m.toFixed(1),
+      desc:havaDesc(d.current.weather_code),
+      gd:d.daily&&d.daily.sunrise&&d.daily.sunrise[0]?d.daily.sunrise[0].split('T')[1]:null,
+      gb:d.daily&&d.daily.sunset&&d.daily.sunset[0]?d.daily.sunset[0].split('T')[1]:null
+     };
+    }
+    if(d.timezone){
+     s.saat=new Date().toLocaleString('tr-TR',{timeZone:d.timezone,dateStyle:'short',timeStyle:'short'});
+    }
+   }).catch(()=>{}),
+  fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson',{cache:'no-store'})
+   .then(r=>r.json()).then(d=>{
+    const qs=(d.features||[]).map(q=>({la:q.geometry.coordinates[1],lo:q.geometry.coordinates[0],mag:q.properties.mag,yer:q.properties.place,t:q.properties.time}));
+    const yakin=qs.filter(q=>km(lat,lon,q.la,q.lo)<=250);
+    if(yakin.length){
+     yakin.sort((a,b)=>b.t-a.t);
+     s.deprem={adet:yakin.length,max:Math.max(...yakin.map(x=>x.mag)).toFixed(1),enYakin:yakin[0].yer+' (M'+yakin[0].mag.toFixed(1)+')'};
+    } else s.deprem={adet:0,max:null,enYakin:null};
+   }).catch(()=>{}),
+  fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+lat+'&lon='+lon+'&zoom=10&accept-language=tr',{cache:'no-store'})
+   .then(r=>r.json()).then(d=>{if(d.display_name)s.yer=d.display_name.split(',').slice(0,3).join(', ');}).catch(()=>{})
+ ];
+
+ await Promise.all(isler);
+ const el=document.createElement('div');el.className='kart';
+ let h='<div class="bas">📍 '+s.baslik+'</div>';
+ h+='<div class="satir"><span>Koordinat</span><span>'+lat.toFixed(4)+', '+lon.toFixed(4)+'</span></div>';
+ if(s.yer)h+='<div class="satir"><span>Yer</span><span>'+s.yer+'</span></div>';
+ if(s.saat)h+='<div class="satir"><span>Yerel saat</span><span>'+s.saat+'</span></div>';
+ if(s.hava){
+  h+='<div class="satir"><span>Sıcaklık</span><span>'+s.hava.temp+'°C (hissedilen '+s.hava.feel+'°C)</span></div>';
+  h+='<div class="satir"><span>Hava</span><span>'+s.hava.desc+'</span></div>';
+  h+='<div class="satir"><span>Rüzgar</span><span>'+s.hava.wind+' km/s</span></div>';
+  h+='<div class="satir"><span>Nem</span><span>%'+s.hava.hum+'</span></div>';
+  if(s.hava.gd)h+='<div class="satir"><span>Güneş</span><span>'+s.hava.gd+' / '+s.hava.gb+'</span></div>';
+ }
+ if(s.deprem){
+  h+='<div class="satir"><span>Son 7 gün deprem (250 km)</span><span>'+s.deprem.adet+(s.deprem.max?' (max M'+s.deprem.max+')':'')+'</span></div>';
+  if(s.deprem.enYakin)h+='<div class="satir"><span>En yakın</span><span>'+s.deprem.enYakin+'</span></div>';
+ }
+ el.innerHTML=h;
+ $('sonuc').innerHTML='';$('sonuc').appendChild(el);
+
+ const ayar=ayarOku();
+ if(ayar.key && ayar.prov){
+  const llmDiv=document.createElement('div');llmDiv.className='kart';
+  llmDiv.innerHTML='<div class="bas">🤖 AI Özeti (yükleniyor...)</div>';
+  $('sonuc').appendChild(llmDiv);
+  try{
+   const prompt='Sen bir istihbarat analistisin. Şu veriler için 3-4 cümlelik kısa, nesnel, stratejik bir brifing yaz. Veriler: '+JSON.stringify(s);
+   const cevap=await llmCagir(ayar.prov,ayar.key,prompt);
+   llmDiv.innerHTML='<div class="bas">🤖 AI Özeti</div>'+cevap.replace(/</g,'&lt;').replace(/\n/g,'<br>');
+  }catch(e){
+   llmDiv.innerHTML='<div class="bas">🤖 AI Özeti</div><span class="v">Hata: '+e.message+'</span>';
+  }
+ }
+}
+
+async function llmCagir(prov,key,prompt){
+ const cfg={
+  groq:{url:'https://api.groq.com/openai/v1/chat/completions',model:'llama-3.1-8b-instant'},
+  openai:{url:'https://api.openai.com/v1/chat/completions',model:'gpt-4o-mini'},
+  openrouter:{url:'https://openrouter.ai/api/v1/chat/completions',model:'meta-llama/llama-3.1-8b-instruct:free'}
+ }[prov];
+ const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:cfg.model,messages:[{role:'user',content:prompt}],max_tokens:250})});
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ const d=await r.json();
+ return d.choices&&d.choices[0]?d.choices[0].message.content:'(boş yanıt)';
+}
+
+harita.on('click',e=>brifingYap(e.latlng.lat,e.latlng.lng));
+</script>
+</body>
+</html>
