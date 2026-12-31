@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dosya Analiz | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:10px}
+h1{font-size:17px;color:#f55;margin:6px 0}
+a{color:#f88}
+.drop{border:2px dashed #900;border-radius:10px;padding:24px;text-align:center;background:#0a0000;margin:8px 0;color:#c88}
+.drop.hover{background:#200;border-color:#f55}
+input[type=file]{color:#f88;margin:6px 0}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px;margin:2px}
+button:active{background:#200}
+.kart{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;color:#f88}
+.kart .bas{color:#f55;font-size:14px;font-weight:bold;border-bottom:1px solid #900;padding-bottom:4px;margin-bottom:6px}
+.satir{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dotted #300;gap:8px}
+.satir:last-child{border:0}
+.satir span:first-child{color:#c88;flex:0 0 auto}
+.satir span:last-child{color:#f88;font-weight:bold;text-align:right;word-break:break-all}
+.uyari{padding:6px 8px;border-radius:6px;margin:4px 0;font-size:12px}
+.uyari.dusuk{background:#100;color:#7f7;border:1px solid #060}
+.uyari.orta{background:#200;color:#ffb454;border:1px solid #900}
+.uyari.yuksek{background:#300;color:#fff;border:1px solid #f00;animation:yanip 1s infinite}
+@keyframes yanip{0%,100%{opacity:1}50%{opacity:.55}}
+.hash{font-size:11px;word-break:break-all;color:#f88;padding:2px 0}
+.hash b{color:#ffb454}
+.entropi{position:relative;height:16px;background:#100;border:1px solid #900;border-radius:8px;overflow:hidden;margin:6px 0}
+.entropi .dolgu{position:absolute;left:0;top:0;height:100%;background:linear-gradient(90deg,#7f7,#ffb454,#f44)}
+.entropi .etiket{position:absolute;inset:0;text-align:center;line-height:16px;font-size:11px;color:#fff;text-shadow:0 0 3px #000;font-weight:bold}
+.str{background:#050000;border:1px solid #300;border-radius:6px;padding:6px;max-height:24vh;overflow:auto;font-size:11px;color:#f88;white-space:pre-wrap;word-break:break-all;margin-top:6px}
+.ara{width:100%;box-sizing:border-box;background:#100;color:#f88;border:1px solid #900;border-radius:6px;padding:6px;font:13px monospace;margin-top:4px}
+.v{color:#c88;font-size:12px}
+mark{background:#600;color:#ffb454;padding:0 1px}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Dosya Adli Analizörü</h1>
+<div class="v">Dosya cihazdan çıkmaz. Tüm analiz tarayıcıda yapılır.</div>
+
+<div class="drop" id="drop">
+  <div>Dosyayı buraya sürükle veya seç</div>
+  <input type="file" id="dosya">
+</div>
+<div id="sonuc"></div>
+
+<script>
+const $=i=>document.getElementById(i);
+let sonVeri=null,sonStrings=[];
+
+function hx(d,n){return [...d].slice(0,Math.min(n,d.length)).map(b=>b.toString(16).padStart(2,'0')).join(' ');}
+function readAscii(d,off,n){let s='';for(let i=0;i<n&&off+i<d.length;i++){const c=d[off+i];if(c===0)break;s+=String.fromCharCode(c);}return s;}
+function boyutInsan(n){if(n<1024)return n+' B';if(n<1048576)return(n/1024).toFixed(1)+' KB';if(n<1073741824)return(n/1048576).toFixed(2)+' MB';return(n/1073741824).toFixed(2)+' GB';}
+
+function md5(bytes){
+ function rl(x,c){return (x<<c)|(x>>>(32-c));}
+ const K=[];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+ const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+ const ml=bytes.length,bitLen=ml*8,padLen=((56-(ml+1)%64)+64)%64,total=ml+1+padLen+8;
+ const M=new Uint8Array(total);M.set(bytes);M[ml]=0x80;
+ const lo=bitLen&0xffffffff,hi=Math.floor(bitLen/0x100000000);
+ for(let i=0;i<4;i++){M[total-8+i]=(lo>>>(8*i))&0xff;M[total-4+i]=(hi>>>(8*i))&0xff;}
+ let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+ for(let off=0;off<total;off+=64){
+  const Mv=new Uint32Array(16);
+  for(let j=0;j<16;j++){const k=off+j*4;Mv[j]=(M[k])|(M[k+1]<<8)|(M[k+2]<<16)|(M[k+3]<<24);}
+  let A=a0,B=b0,C=c0,D=d0;
+  for(let i=0;i<64;i++){
+   let F,g;
+   if(i<16){F=(B&C)|((~B)&D);g=i;}
+   else if(i<32){F=(D&B)|((~D)&C);g=(5*i+1)%16;}
+   else if(i<48){F=B^C^D;g=(3*i+5)%16;}
+   else {F=C^(B|(~D));g=(7*i)%16;}
+   F=(F+A+K[i]+Mv[g])>>>0;
+   A=D;D=C;C=B;B=(B+rl(F,S[i]))>>>0;
+  }
+  a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0;
+ }
+ const out=new Uint8Array(16),vals=[a0,b0,c0,d0];
+ for(let i=0;i<4;i++){out[i*4]=vals[i]&0xff;out[i*4+1]=(vals[i]>>>8)&0xff;out[i*4+2]=(vals[i]>>>16)&0xff;out[i*4+3]=(vals[i]>>>24)&0xff;}
+ return [...out].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+try{if(md5(new TextEncoder().encode('abc'))!=='900150983cd24fb0d6963f7d28e17f72')console.warn('MD5 self-test FAILED');}catch(e){}
+
+async function sha(algo,bytes){const d=await crypto.subtle.digest(algo,bytes);return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+
+const MAGIC=[
+ {ad:'PNG resmi',t:d=>d.length>=8&&d[0]===0x89&&d[1]===0x50&&d[2]===0x4E&&d[3]===0x47},
+ {ad:'JPEG resmi',t:d=>d.length>=3&&d[0]===0xFF&&d[1]===0xD8&&d[2]===0xFF},
+ {ad:'GIF resmi',t:d=>d.length>=4&&d[0]===0x47&&d[1]===0x49&&d[2]===0x46&&d[3]===0x38},
+ {ad:'BMP resmi',t:d=>d.length>=2&&d[0]===0x42&&d[1]===0x4D},
+ {ad:'WEBP resmi',t:d=>d.length>=12&&d[0]===0x52&&d[1]===0x49&&d[2]===0x46&&d[3]===0x46&&d[8]===0x57&&d[9]===0x45&&d[10]===0x42&&d[11]===0x50},
+ {ad:'ICO simgesi',t:d=>d.length>=4&&d[0]===0&&d[1]===0&&d[2]===1&&d[3]===0},
+ {ad:'TIFF resmi',t:d=>d.length>=4&&d[0]===0x49&&d[1]===0x49&&d[2]===0x2A&&d[3]===0},
+ {ad:'PDF belgesi',t:d=>d.length>=4&&d[0]===0x25&&d[1]===0x50&&d[2]===0x44&&d[3]===0x46},
+ {ad:'ZIP arşivi',t:d=>d.length>=4&&d[0]===0x50&&d[1]===0x4B&&(d[2]===0x03||d[2]===0x05||d[2]===0x07)},
+ {ad:'GZIP arşivi',t:d=>d.length>=2&&d[0]===0x1F&&d[1]===0x8B},
+ {ad:'7-Zip arşivi',t:d=>d.length>=6&&d[0]===0x37&&d[1]===0x7A&&d[2]===0xBC&&d[3]===0xAF&&d[4]===0x27&&d[5]===0x1C},
+ {ad:'RAR arşivi',t:d=>d.length>=6&&d[0]===0x52&&d[1]===0x61&&d[2]===0x72&&d[3]===0x21&&d[4]===0x1A&&d[5]===0x07},
+ {ad:'ELF çalıştırılabilir',t:d=>d.length>=4&&d[0]===0x7F&&d[1]===0x45&&d[2]===0x4C&&d[3]===0x46},
+ {ad:'Windows PE (MZ)',t:d=>d.length>=2&&d[0]===0x4D&&d[1]===0x5A},
+ {ad:'SQLite veritabanı',t:d=>readAscii(d,0,15)==='SQLite format 3'},
+ {ad:'MP3 ses',t:d=>readAscii(d,0,3)==='ID3'||(d.length>=2&&d[0]===0xFF&&(d[1]===0xFB||d[1]===0xF3||d[1]===0xF2))},
+ {ad:'WAV ses',t:d=>d.length>=12&&d[0]===0x52&&d[1]===0x49&&d[2]===0x46&&d[3]===0x46&&d[8]===0x57&&d[9]===0x41&&d[10]===0x56&&d[11]===0x45},
+ {ad:'FLAC ses',t:d=>readAscii(d,0,4)==='fLaC'},
+ {ad:'OGG medya',t:d=>readAscii(d,0,4)==='OggS'},
+ {ad:'MP4 video/ses',t:d=>readAscii(d,4,4)==='ftyp'},
+ {ad:'WOFF font',t:d=>readAscii(d,0,4)==='wOFF'},
+ {ad:'WOFF2 font',t:d=>readAscii(d,0,4)==='wOF2'},
+ {ad:'XML belgesi',t:d=>readAscii(d,0,5)==='<?xml'},
+ {ad:'JSON belgesi',t:d=>{const s=readAscii(d,0,10).trim();return s.startsWith('{')||s.startsWith('[');}},
+ {ad:'HTML belgesi',t:d=>{const s=readAscii(d,0,20).toLowerCase();return s.includes('<!doctype')||s.includes('<html');}}
+];
+
+function turTespit(d){
+ if(d.length<4)return {ad:'Çok küçük dosya',guven:'düşük'};
+ for(const m of MAGIC){if(m.t(d))return {ad:m.ad,guven:'yüksek'};}
+ let yazdir=0,bos=0;
+ for(let i=0;i<Math.min(512,d.length);i++){const c=d[i];if(c===0)bos++;if((c>=32&&c<127)||c===9||c===10||c===13||c>=128)yazdir++;}
+ if(bos===0&&yazdir>=Math.min(512,d.length)*0.9)return {ad:'Metin (ASCII/UTF-8)',guven:'orta'};
+ return {ad:'Bilinmeyen',guven:'düşük'};
+}
+
+function uzantiTipi(ad){
+ const e=(ad.split('.').pop()||'').toLowerCase();
+ const map={png:'PNG',jpg:'JPEG',jpeg:'JPEG',gif:'GIF',bmp:'BMP',webp:'WEBP',ico:'ICO',tif:'TIFF',tiff:'TIFF',pdf:'PDF',zip:'ZIP',gz:'GZIP',gzip:'GZIP','7z':'7-Zip',rar:'RAR',mp3:'MP3',wav:'WAV',flac:'FLAC',ogg:'OGG',mp4:'MP4',mov:'MP4',m4a:'MP4',woff:'WOFF',woff2:'WOFF2',xml:'XML',json:'JSON',html:'HTML',htm:'HTML',txt:'Metin'};
+ return map[e]||null;
+}
+function uzantiUyum(ad,turAd){
+ const u=uzantiTipi(ad);
+ if(!u)return {durum:'bilinmiyor',metin:'Uzantı tanınmıyor'};
+ if(turAd.includes(u)||turAd.includes(u.replace('-','')))return {durum:'uyumlu',metin:'Uzantı ve içerik uyumlu'};
+ if(turAd==='Metin (ASCII/UTF-8)'&&(u==='HTML'||u==='XML'||u==='JSON'||u==='Metin'))return {durum:'uyumlu',metin:'Metin içerik'};
+ return {durum:'uyumsuz',metin:'Uzantı "'+u+'" ama içerik "'+turAd+'"'};
+}
+
+function entropi(d){
+ const n=Math.min(d.length,65536);if(!n)return 0;
+ const f=new Uint32Array(256);
+ for(let i=0;i<n;i++)f[d[i]]++;
+ let h=0;for(let i=0;i<256;i++){if(!f[i])continue;const p=f[i]/n;h-=p*Math.log2(p);}
+ return h;
+}
+
+function stringsBul(d){
+ const a=[];const max=Math.min(d.length,2000000);
+ let cur='';
+ for(let i=0;i<max&&a.length<2000;i++){
+  const c=d[i];
+  if(c>=32&&c<127)cur+=String.fromCharCode(c);
+  else {if(cur.length>=4)a.push(cur);cur='';}
+ }
+ if(cur.length>=4)a.push(cur);
+ let cur2='';
+ for(let i=0;i+1<max&&a.length<4000;i++){
+  if(d[i]>=32&&d[i]<127&&d[i+1]===0){cur2+=String.fromCharCode(d[i]);i++;}
+  else {if(cur2.length>=4)a.push('[UTF-16] '+cur2);cur2='';}
+ }
+ if(cur2.length>=4)a.push('[UTF-16] '+cur2);
+ return a;
+}
+
+function exifOku(d){
+ const out={};
+ if(d.length<4||!(d[0]===0xFF&&d[1]===0xD8))return out;
+ let i=2;
+ while(i<d.length-4){
+  if(d[i]!==0xFF)break;
+  const mk=d[i+1];
+  if(mk===0xDA||mk===0xD9)break;
+  const len=(d[i+2]<<8)|d[i+3];
+  if(len<2)break;
+  if(mk===0xE1&&readAscii(d,i+4,6)==='Exif\0\0'){
+   const t=i+10;
+   const little=readAscii(d,t,2)==='II';
+   const u16=o=>little?(d[o]|(d[o+1]<<8)):(d[o]<<8)|d[o+1];
+   const u32=o=>little?(d[o]|(d[o+1]<<8)|(d[o+2]<<16)|(d[o+3]<<24)):((d[o]<<24)|(d[o+1]<<16)|(d[o+2]<<8)|d[o+3]);
+   const ifdOff=u32(t+4);
+   const ifdCount=u16(t+ifdOff);
+   const tags={0x010F:'Üretici',0x0110:'Model',0x0132:'Tarih',0x0131:'Yazılım',0x9003:'Çekim tarihi'};
+   for(let k=0;k<ifdCount&&k<64;k++){
+    const e=t+ifdOff+2+k*12;
+    const tag=u16(e),tip=u16(e+2),cnt=u32(e+4),deger=e+8;
+    if(tags[tag]&&tip===2){
+     const o=(cnt>4)?t+u32(deger):deger;
+     const s=readAscii(d,o,Math.min(cnt,64));
+     if(s)out[tags[tag]]=s.trim();
+    }
+   }
+   break;
+  }
+  i+=2+len;
+ }
+ return out;
+}
+
+function zipOku(d){
+ const out={dosyalar:[],adet:0};
+ if(d.length<22)return out;
+ let eocd=-1;const alt=Math.max(0,d.length-65558);
+ for(let i=d.length-22;i>=alt;i--){
+  if(d[i]===0x50&&d[i+1]===0x4B&&d[i+2]===0x05&&d[i+3]===0x06){eocd=i;break;}
+ }
+ if(eocd<0)return out;
+ const adet=(d[eocd+10]|(d[eocd+11]<<8));
+ const cdOff=(d[eocd+16]|(d[eocd+17]<<8)|(d[eocd+18]<<16)|(d[eocd+19]<<24));
+ out.adet=adet;
+ let off=cdOff;const max=Math.min(adet,500);
+ for(let i=0;i<max;i++){
+  if(off+46>d.length||d[off]!==0x50||d[off+1]!==0x4B||d[off+2]!==0x01||d[off+3]!==0x02)break;
+  const nameLen=d[off+28]|(d[off+29]<<8);
+  const name=readAscii(d,off+46,nameLen);
+  if(name)out.dosyalar.push(name);
+  const ekstra=d[off+30]|(d[off+31]<<8);
+  const yorum=d[off+32]|(d[off+33]<<8);
+  off+=46+nameLen+ekstra+yorum;
+ }
+ return out;
+}
+
+function peOku(d){
+ if(d.length<64||!(d[0]===0x4D&&d[1]===0x5A))return null;
+ const peOff=d[0x3C]|(d[0x3D]<<8)|(d[0x3E]<<16)|(d[0x3F]<<24);
+ if(peOff+24>d.length)return {tip:'MZ (PE yok)'};
+ if(readAscii(d,peOff,4)!=='PE\0\0')return {tip:'MZ (PE yok)'};
+ const machine=d[peOff+4]|(d[peOff+5]<<8);
+ const mAd=machine===0x8664?'x64':machine===0x14C?'x86':machine===0xAA64?'ARM64':'0x'+machine.toString(16);
+ const bolum=d[peOff+6]|(d[peOff+7]<<8);
+ return {tip:'Windows PE',mimari:mAd,bolum};
+}
+function elfOku(d){
+ if(d.length<20||!(d[0]===0x7F&&d[1]===0x45&&d[2]===0x4C&&d[3]===0x46))return null;
+ const cls=d[4]===1?'32-bit':d[4]===2?'64-bit':'?';
+ const endian=d[5]===1?'little-endian':d[5]===2?'big-endian':'?';
+ const tip=d[16]|(d[17]<<8);
+ const tAd=tip===1?'REL (nesne)':tip===2?'EXEC (çalıştırılabilir)':tip===3?'DYN (paylaşımlı)':tip===4?'CORE (çekirdek)':'?';
+ return {tip:'Linux ELF',sinif:cls,endian,turu:tAd};
+}
+
+function pdfOku(d){
+ if(d.length<8||!(d[0]===0x25&&d[1]===0x50&&d[2]===0x44&&d[3]===0x46))return null;
+ const s=readAscii(d,0,10);
+ const ver=(s.match(/%PDF-(\d+\.\d+)/)||[])[1]||'?';
+ const metin=new TextDecoder('latin1').decode(d.slice(0,Math.min(d.length,200000)));
+ return {surum:ver,bayrak:{
+  '/JavaScript':/\/JavaScript\b/.test(metin),
+  '/JS':/\/JS\b/.test(metin),
+  '/OpenAction':/\/OpenAction\b/.test(metin),
+  '/Launch':/\/Launch\b/.test(metin),
+  '/EmbeddedFile':/\/EmbeddedFile\b/.test(metin),
+  '/AA':/\/AA\b/.test(metin)
+ }};
+}
+
+function riskHesapla(s){
+ let sk=0;const neden=[];
+ if(s.uyum.durum==='uyumsuz'){sk+=2;neden.push('Uzantı-içerik uyumsuz');}
+ if(s.tur==='Bilinmeyen'){sk+=1;neden.push('Bilinmeyen tür');}
+ if(s.entropi>=7.5&&s.tur==='Bilinmeyen'){sk+=2;neden.push('Yüksek entropi + bilinmeyen tür');}
+ if(s.pdf&&(s.pdf.bayrak['/JavaScript']||s.pdf.bayrak['/JS']||s.pdf.bayrak['/Launch'])){sk+=2;neden.push('PDF içinde script/launch');}
+ const ad=s.ad.toLowerCase();
+ const nokta=(ad.match(/\./g)||[]).length;
+ if(nokta>=2){sk+=2;neden.push('Çoklu uzantı (çift uzantı riski)');}
+ if(s.pe&&s.pe.tip==='Windows PE'){sk+=1;neden.push('Çalıştırılabilir PE');}
+ if(s.elf){sk+=1;neden.push('Çalıştırılabilir ELF');}
+ const seviye=sk>=4?'yuksek':sk>=2?'orta':'dusuk';
+ return {sk,seviye,neden};
+}
+
+async function analiz(file){
+ const D=$('sonuc');
+ if(file.size>200*1024*1024){D.innerHTML='<div class="kart v">Dosya 200 MB üstü. Tarayıcıda işlenemez.</div>';return;}
+ D.innerHTML='<div class="kart v">Analiz ediliyor: '+file.name.replace(/</g,'&lt;')+' ('+boyutInsan(file.size)+')...</div>';
+ let buf;
+ try{buf=await file.arrayBuffer();}catch(e){D.innerHTML='<div class="kart v">Dosya okunamadı: '+e.message+'</div>';return;}
+ const d=new Uint8Array(buf);
+ const tur=turTespit(d);
+ const uyum=uzantiUyum(file.name,tur.ad);
+ const ent=entropi(d);
+ const md5h=md5(d);
+ const sha1=await sha('SHA-1',buf);
+ const sha256=await sha('SHA-256',buf);
+ const sha512=await sha('SHA-512',buf);
+ const strs=stringsBul(d);
+ const ex=exifOku(d);
+ const zip=(tur.ad==='ZIP arşivi')?zipOku(d):null;
+ const pe=peOku(d);
+ const elf=elfOku(d);
+ const pdf=pdfOku(d);
+ const s={ad:file.name,boyut:file.size,mime:file.type||'(yok)',tur:tur.ad,guven:tur.guven,uyum,entropi:ent,exif:ex,zip,pe,elf,pdf,md5:md5h,sha1,sha256,sha512,strings:strs,ilkBaytlar:hx(d,16)};
+ s.risk=riskHesapla(s);
+ sonVeri=s;sonStrings=strs;
+ ciz(s);
+}
+
+function ciz(s){
+ const D=$('sonuc');D.innerHTML='';
+ function K(bas,html){
+  const k=document.createElement('div');k.className='kart';
+  k.innerHTML='<div class="bas">'+bas+'</div>'+html;
+  D.appendChild(k);
+ }
+ function S(ad,deger){
+  if(deger===null||deger===undefined||deger==='')return '';
+  return '<div class="satir"><span>'+ad+'</span><span>'+String(deger).replace(/</g,'&lt;')+'</span></div>';
+ }
+
+ K('Risk Değerlendirmesi',
+  '<div class="uyari '+s.risk.seviye+'">'+
+   (s.risk.seviye==='yuksek'?'YÜKSEK RİSK':s.risk.seviye==='orta'?'ORTA RİSK':'DÜŞÜK RİSK')+
+   ' ('+s.risk.sk+' puan)'+
+   (s.risk.neden.length?'<br>'+s.risk.neden.join(' · '):'')+
+  '</div>'
+ );
+
+ K('Kimlik',
+  S('Dosya adı',s.ad)+
+  S('Boyut',boyutInsan(s.boyut)+' ('+s.boyut+' bayt)')+
+  S('Tarayıcı MIME',s.mime)+
+  S('Gerçek tür',s.tur+' ('+s.guven+' güven)')+
+  S('Uzantı uyumu',s.uyum.metin)+
+  S('İlk 16 bayt',s.ilkBaytlar)
+ );
+
+ K('Parmak İzi',
+  '<div class="hash"><b>MD5</b> '+s.md5+'</div>'+
+  '<div class="hash"><b>SHA-1</b> '+s.sha1+'</div>'+
+  '<div class="hash"><b>SHA-256</b> '+s.sha256+'</div>'+
+  '<div class="hash"><b>SHA-512</b> '+s.sha512+'</div>'
+ );
+
+ const ep=Math.min(100,s.entropi/8*100);
+ K('Entropi (rastgelelik)',
+  '<div class="entropi"><div class="dolgu" style="width:'+ep+'%"></div><div class="etiket">'+s.entropi.toFixed(2)+' / 8</div></div>'+
+  '<div class="v">'+(s.entropi>=7.5?'Şifreli veya sıkıştırılmış olabilir':s.entropi>=5?'Orta düzey rastgelelik':s.entropi>0?'Düşük rastgelelik':'Boş/tekrarlı içerik')+'</div>'
+ );
+
+ let yapi='';
+ if(s.pe)yapi+=S('PE',s.pe.tip+(s.pe.mimari?' · '+s.pe.mimari:'')+(s.pe.bolum?' · '+s.pe.bolum+' bölüm':''));
+ if(s.elf)yapi+=S('ELF',s.elf.tip+' · '+s.elf.sinif+' · '+s.elf.endian+' · '+s.elf.turu);
+ if(s.pdf){
+  yapi+=S('PDF sürüm',s.pdf.surum);
+  const b=Object.keys(s.pdf.bayrak).filter(k=>s.pdf.bayrak[k]);
+  yapi+=S('PDF işaretleri',b.length?b.join(', '):'temiz');
+ }
+ if(s.zip){
+  yapi+=S('ZIP içi',s.zip.adet+' dosya');
+  if(s.zip.dosyalar.length)yapi+='<div class="str">'+s.zip.dosyalar.slice(0,80).map(x=>x.replace(/</g,'&lt;')).join('\n')+'</div>';
+ }
+ if(yapi)K('Yapı',yapi);
+
+ if(s.exif&&Object.keys(s.exif).length){
+  let h='';
+  for(const k in s.exif)h+=S(k,s.exif[k]);
+  K('EXIF (görsel meta)',h);
+ }
+
+ K('Strings (metin parçacıkları)',
+  '<input class="ara" id="ara" placeholder="Ara...">'+
+  '<div class="str" id="strKutu">'+s.strings.slice(0,300).map(x=>x.replace(/</g,'&lt;')).join('\n')+'</div>'+
+  '<div class="v">Toplam '+s.strings.length+' parça, ilk 300 gösteriliyor</div>'
+ );
+ const ara=$('ara');
+ if(ara)ara.oninput=()=>{
+  const q=ara.value.toLowerCase();
+  const kutu=$('strKutu');
+  if(!q){kutu.innerHTML=s.strings.slice(0,300).map(x=>x.replace(/</g,'&lt;')).join('\n');return;}
+  const filtre=s.strings.filter(x=>x.toLowerCase().includes(q)).slice(0,300);
+  kutu.innerHTML=filtre.length?filtre.map(x=>{
+   const i=x.toLowerCase().indexOf(q);
+   return x.slice(0,i).replace(/</g,'&lt;')+'<mark>'+x.slice(i,i+q.length).replace(/</g,'&lt;')+'</mark>'+x.slice(i+q.length).replace(/</g,'&lt;');
+  }).join('\n'):'<span class="v">Eşleşme yok</span>';
+ };
+}
+
+const drop=$('drop');
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('hover');}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('hover');}));
+drop.addEventListener('drop',ev=>{
+ if(ev.dataTransfer.files[0])analiz(ev.dataTransfer.files[0]);
+});
+$('dosya').addEventListener('change',ev=>{
+ if(ev.target.files[0])analiz(ev.target.files[0]);
+});
+</script>
+</body>
+</html>

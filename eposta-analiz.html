@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-posta Analiz | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:10px}
+h1{font-size:17px;color:#f55;margin:6px 0}
+a{color:#f88}
+textarea{box-sizing:border-box;width:100%;height:32vh;font:12px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px;resize:vertical}
+input[type=file]{color:#f88;margin:6px 0}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px;margin:2px}
+button:active{background:#200}
+.kart{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;color:#f88}
+.kart .bas{color:#f55;font-size:14px;font-weight:bold;border-bottom:1px solid #900;padding-bottom:4px;margin-bottom:6px}
+.satir{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dotted #300;gap:8px}
+.satir:last-child{border:0}
+.satir span:first-child{color:#c88;flex:0 0 auto}
+.satir span:last-child{color:#f88;font-weight:bold;text-align:right;word-break:break-all}
+.liste{background:#050000;border:1px solid #300;border-radius:6px;padding:6px;font-size:11px;color:#f88;white-space:pre-wrap;word-break:break-all;max-height:24vh;overflow:auto;margin-top:4px}
+.uyari{padding:6px 8px;border-radius:6px;margin:4px 0;font-size:12px}
+.uyari.dusuk{background:#100;color:#7f7;border:1px solid #060}
+.uyari.orta{background:#200;color:#ffb454;border:1px solid #900}
+.uyari.yuksek{background:#300;color:#fff;border:1px solid #f00;animation:yanip 1s infinite}
+@keyframes yanip{0%,100%{opacity:1}50%{opacity:.55}}
+.zincir{border-left:2px solid #900;margin-left:6px;padding-left:10px}
+.zincir .adim{margin:4px 0;font-size:12px;color:#f88}
+.zincir .adim b{color:#ffb454}
+.rozet{display:inline-block;padding:2px 6px;border-radius:4px;font-size:11px;margin:2px 4px 2px 0}
+.rozet.g{background:#100;color:#7f7;border:1px solid #060}
+.rozet.r{background:#300;color:#fff;border:1px solid #f00}
+.rozet.y{background:#200;color:#ffb454;border:1px solid #900}
+.v{color:#c88;font-size:12px}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>E-posta Başlık Analizörü</h1>
+<div class="v">Ham e-postayı yapıştır (Gmail'de "Orijinali göster" veya .eml dosyası). Veri cihazdan çıkmaz.</div>
+
+<textarea id="gir" placeholder="From: ...
+To: ...
+Subject: ...
+Received: ...
+...
+gövde..."></textarea>
+<div>
+<button id="analiz">Analiz</button>
+<button id="temizle">Temizle</button>
+<input type="file" id="eml" accept=".eml,.txt,message/rfc822">
+</div>
+<div id="sonuc"></div>
+
+<script>
+const $=i=>document.getElementById(i);
+
+function baslikAyikla(ham){
+ const satirlar=ham.replace(/\r\n/g,'\n').split('\n');
+ const basliklar=[];let cur=null;
+ let govdeBas=0;
+ for(let i=0;i<satirlar.length;i++){
+  const l=satirlar[i];
+  if(l===''){govdeBas=i+1;break;}
+  if(/^[ \t]/.test(l)&&cur){cur.deger+=' '+l.trim();}
+  else{
+   const m=l.match(/^([A-Za-z0-9\-]+):\s*(.*)$/);
+   if(m){cur={ad:m[1],deger:m[2]};basliklar.push(cur);}
+   else {cur=null;}
+  }
+ }
+ const govde=satirlar.slice(govdeBas).join('\n');
+ return {basliklar,govde};
+}
+function al(basliklar,ad){
+ return basliklar.filter(b=>b.ad.toLowerCase()===ad.toLowerCase()).map(b=>b.deger);
+}
+function ilk(basliklar,ad){const v=al(basliklar,ad);return v.length?v[0]:'';}
+
+function epostaAdi(s){
+ if(!s)return '';
+ const m=s.match(/<([^>]+)>/);
+ return (m?m[1]:s).trim().toLowerCase();
+}
+function alanAdi(ep){
+ const i=ep.indexOf('@');
+ return i<0?'':ep.slice(i+1);
+}
+
+function authAyikla(basliklar){
+ const out={spf:null,dkim:[],dmarc:null};
+ const ar=al(basliklar,'Authentication-Results').join(' ; ');
+ const spf=ar.match(/spf=(\w+)/i);if(spf)out.spf=spf[1].toLowerCase();
+ const dk=[...ar.matchAll(/dkim=(\w+)(?:\s+header\.d=([^\s;]+))?/gi)];
+ dk.forEach(m=>out.dkim.push({sonuc:m[1].toLowerCase(),domain:m[2]||'?'}));
+ const dm=ar.match(/dmarc=(\w+)/i);if(dm)out.dmarc=dm[1].toLowerCase();
+ if(!out.spf){
+  const rs=al(basliklar,'Received-SPF')[0];
+  if(rs){const m=rs.match(/^(\w+)/);if(m)out.spf=m[1].toLowerCase();}
+ }
+ return out;
+}
+
+function receivedAdimlari(basliklar){
+ const r=al(basliklar,'Received');
+ return r.map(x=>{
+  const from=(x.match(/from\s+([^\s;]+)/i)||[])[1]||'';
+  const by=(x.match(/by\s+([^\s;]+)/i)||[])[1]||'';
+  const ip=(x.match(/\[([0-9a-fA-F:.]+)\]/)||[])[1]||'';
+  const protokol=(x.match(/with\s+([^\s;]+)/i)||[])[1]||'';
+  return {from,by,ip,protokol,ham:x};
+ });
+}
+
+function urlBul(ham){
+ const re=/https?:\/\/[^\s"'<>\)\]]+/g;
+ const bulunan=[...new Set((ham.match(re)||[]).map(u=>u.replace(/[.,;:!?]+$/,'')))];
+ const supheli=[];
+ bulunan.forEach(u=>{
+  try{
+   const h=new URL(u).hostname.toLowerCase();
+   if(/^\d+\.\d+\.\d+\.\d+$/.test(h))supheli.push(u+' (IP tabanlı)');
+   else if(/(bit\.ly|tinyurl|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly)/.test(h))supheli.push(u+' (kısa link)');
+   else if(/xn--/.test(h))supheli.push(u+' (punycode)');
+   else if(h.length>40)supheli.push(u+' (uzun alan adı)');
+  }catch(e){}
+ });
+ return {tum:bulunan,supheli};
+}
+
+function riskHesapla(v){
+ let sk=0;const neden=[];
+ if(v.auth.spf&&v.auth.spf!=='pass'){sk+=2;neden.push('SPF '+v.auth.spf);}
+ else if(!v.auth.spf){sk+=1;neden.push('SPF yok');}
+ if(v.auth.dkim.some(d=>d.sonuc!=='pass')){sk+=2;neden.push('DKIM '+v.auth.dkim.map(x=>x.sonuc).join(','));}
+ else if(!v.auth.dkim.length){sk+=1;neden.push('DKIM yok');}
+ if(v.auth.dmarc&&v.auth.dmarc!=='pass'){sk+=2;neden.push('DMARC '+v.auth.dmarc);}
+ else if(!v.auth.dmarc){sk+=1;neden.push('DMARC yok');}
+ if(v.uyumsuzluk){sk+=2;neden.push('From alanı uyumsuz: '+v.uyumsuzluk);}
+ if(v.cevaplaFarkli){sk+=2;neden.push('Reply-To farklı alan adı');}
+ if(v.url.supheli.length){sk+=1;neden.push(v.url.supheli.length+' şüpheli URL');}
+ if(v.received.length>=6){sk+=1;neden.push('Uzun yönlendirme zinciri ('+v.received.length+')');}
+ const seviye=sk>=5?'yuksek':sk>=2?'orta':'dusuk';
+ return {sk,seviye,neden};
+}
+
+function analizEt(){
+ const ham=$('gir').value;
+ const D=$('sonuc');
+ if(!ham.trim()){D.innerHTML='<div class="kart v">Metin boş.</div>';return;}
+ const {basliklar,govde}=baslikAyikla(ham);
+ if(!basliklar.length){D.innerHTML='<div class="kart v">Başlık bulunamadı. Ham e-postayı yapıştırdığından emin ol.</div>';return;}
+
+ const from=ilk(basliklar,'From');
+ const replyTo=ilk(basliklar,'Reply-To');
+ const to=ilk(basliklar,'To');
+ const cc=ilk(basliklar,'Cc');
+ const subject=ilk(basliklar,'Subject');
+ const date=ilk(basliklar,'Date');
+ const messageId=ilk(basliklar,'Message-ID');
+ const returnPath=ilk(basliklar,'Return-Path');
+
+ const fromAd=epostaAdi(from),replyAd=epostaAdi(replyTo);
+ const fromAlan=alanAdi(fromAd),replyAlan=alanAdi(replyAd);
+ const returnAd=epostaAdi(returnPath),returnAlan=alanAdi(returnAd);
+ const uyumsuzluk=(returnAlan&&fromAlan&&returnAlan!==fromAlan)?'Return-Path '+returnAlan+' vs From '+fromAlan:'';
+ const cevaplaFarkli=(replyAlan&&fromAlan&&replyAlan!==fromAlan);
+
+ const auth=authAyikla(basliklar);
+ const received=receivedAdimlari(basliklar);
+ const url=urlBul(ham);
+ const ekler=[];
+ const ct=al(basliklar,'Content-Type').join(' ');
+ const ekM=ct.match(/filename="?([^";]+)"?/gi);
+ if(ekM)ekM.forEach(x=>ekler.push(x.replace(/filename="?/i,'').replace(/"$/,'')));
+
+ const v={auth,received,url,ekler,uyumsuzluk,cevaplaFarkli};
+ v.risk=riskHesapla(v);
+
+ D.innerHTML='';
+ function K(bas,html){const k=document.createElement('div');k.className='kart';k.innerHTML='<div class="bas">'+bas+'</div>'+html;D.appendChild(k);}
+ function S(ad,deger){if(!deger)return '';return '<div class="satir"><span>'+ad+'</span><span>'+String(deger).replace(/</g,'&lt;')+'</span></div>';}
+
+ K('Risk Değerlendirmesi',
+  '<div class="uyari '+v.risk.seviye+'">'+
+   (v.risk.seviye==='yuksek'?'YÜKSEK RİSK':v.risk.seviye==='orta'?'ORTA RİSK':'DÜŞÜK RİSK')+
+   ' ('+v.risk.sk+' puan)'+(v.risk.neden.length?'<br>'+v.risk.neden.join(' · '):'')+'</div>');
+
+ let authHtml='';
+ authHtml+='<div>SPF: '+(auth.spf?'<span class="rozet '+(auth.spf==='pass'?'g':'r')+'">'+auth.spf+'</span>':'<span class="rozet y">yok</span>')+'</div>';
+ authHtml+='<div>DKIM: '+(auth.dkim.length?auth.dkim.map(d=>'<span class="rozet '+(d.sonuc==='pass'?'g':'r')+'">'+d.domain+': '+d.sonuc+'</span>').join(''):'<span class="rozet y">yok</span>')+'</div>';
+ authHtml+='<div>DMARC: '+(auth.dmarc?'<span class="rozet '+(auth.dmarc==='pass'?'g':'r')+'">'+auth.dmarc+'</span>':'<span class="rozet y">yok</span>')+'</div>';
+ K('Kimlik Doğrulama (Authentication-Results)',authHtml);
+
+ K('Başlıklar',
+  S('From',from)+
+  S('Reply-To',replyTo)+
+  S('Return-Path',returnPath)+
+  S('To',to)+
+  S('Cc',cc)+
+  S('Konu',subject)+
+  S('Tarih',date)+
+  S('Message-ID',messageId)+
+  S('From alanı',fromAlan)+
+  S('Uyumsuzluk',uyumsuzluk)+
+  S('Reply-To farklı',cevaplaFarkli?'EVET ('+replyAlan+')':'hayır')
+ );
+
+ if(received.length){
+  let h='<div class="zincir">';
+  received.forEach((r,i)=>{
+   h+='<div class="adim"><b>#'+(received.length-i)+'</b> '+
+    (r.from?'from '+r.from+' ':'')+(r.by?'→ '+r.by+' ':'')+(r.protokol?'('+r.protokol+') ':'')+(r.ip?'['+r.ip+']':'')+'</div>';
+  });
+  h+='</div>';
+  K('Yönlendirme Zinciri ('+received.length+' adım)',h);
+ }
+
+ if(ekler.length){
+  K('Ekler','<div class="liste">'+ekler.map(x=>x.replace(/</g,'&lt;')).join('\n')+'</div>');
+ }
+
+ if(url.tum.length){
+  let h='<div class="v">Toplam '+url.tum.length+' URL'+(url.supheli.length?' · '+url.supheli.length+' şüpheli':'')+'</div>';
+  const liste = url.supheli.length
+    ? url.supheli.map(x=>x.replace(/</g,'&lt;')).join('\n')
+    : url.tum.slice(0,40).map(x=>x.replace(/</g,'&lt;')).join('\n');
+  h+='<div class="liste">'+liste+'</div>';
+  K('URL\'ler',h);
+ }
+
+ if(govde.trim()){
+  const oz=govde.replace(/\s+/g,' ').trim().slice(0,400);
+  K('Gövde özeti','<div class="v">'+oz.replace(/</g,'&lt;')+'</div>');
+ }
+}
+
+$('analiz').onclick=analizEt;
+$('temizle').onclick=()=>{$('gir').value='';$('sonuc').innerHTML='';};
+$('eml').addEventListener('change',ev=>{
+ const f=ev.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{$('gir').value=r.result;analizEt();};
+ r.readAsText(f);
+});
+</script>
+</body>
+</html>
