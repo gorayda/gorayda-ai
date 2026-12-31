@@ -117,4 +117,90 @@ b.onclick=function(){p.style.display='block';};
 x.onclick=function(){p.style.display='none';};
 })();
 </script>
+<script>
+(function(){
+ if(typeof p==='undefined'||typeof x==='undefined'||typeof kare==='undefined')return;
+ var AUR=[];
+ var EON={yangin:[],volkan:[],firtina:[]};
+ var KL={aurora:true,yangin:true,volkan:true,firtina:true};
+ var adlar={aurora:'Aurora',yangin:'Yangın',volkan:'Volkan',firtina:'Fırtına'};
+ var st=document.createElement('style');
+ st.textContent='#klK{position:fixed;left:6px;top:64px;z-index:96;display:flex;flex-direction:column;gap:4px;font-family:monospace}#klK button{font:11px monospace;padding:4px 6px;background:#140000;color:#f55;border:1px solid #900;border-radius:6px;min-width:86px;text-align:left}#klK button.acik{background:#400;color:#fff;border-color:#f00}';
+ document.head.appendChild(st);
+ var kk=document.createElement('div');kk.id='klK';
+ ['aurora','yangin','volkan','firtina'].forEach(function(id){
+  var b=document.createElement('button');b.dataset.kl=id;b.textContent=adlar[id];
+  b.className=KL[id]?'acik':'';
+  b.onclick=function(){KL[id]=!KL[id];b.className=KL[id]?'acik':'';};
+  kk.appendChild(b);
+ });
+ document.body.appendChild(kk);
+ function guncelleBtn(id,adet){
+  var b=kk.querySelector('[data-kl="'+id+'"]');if(!b)return;
+  b.textContent=adlar[id]+' ('+adet+')';
+ }
+ function auroraAl(){
+  fetch('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json',{cache:'no-store'})
+   .then(function(r){return r.json();})
+   .then(function(d){
+    var arr=(d.coordinates||[]).filter(function(v){return v[2]>=22 && Math.abs(v[1])<=84;});
+    arr.sort(function(a,b){return b[2]-a[2];});
+    AUR=arr.slice(0,380);
+    guncelleBtn('aurora',AUR.length);
+   }).catch(function(){guncelleBtn('aurora','!');});
+ }
+ function eonetAl(katId,anahtar){
+  fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category='+katId,{cache:'no-store'})
+   .then(function(r){return r.json();})
+   .then(function(d){
+    var arr=[];
+    (d.events||[]).forEach(function(ev){
+     var g=ev.geometry[ev.geometry.length-1];
+     if(!g||g.type!=='Point')return;
+     var c=g.coordinates;
+     if(!c||Math.abs(c[1])>84)return;
+     arr.push({lo:c[0],la:c[1],t:ev.title||''});
+    });
+    EON[anahtar]=arr.slice(0,220);
+    guncelleBtn(anahtar,EON[anahtar].length);
+   }).catch(function(){guncelleBtn(anahtar,'!');});
+ }
+ function katmanCiz(t){
+  var r=p.rotate(),orta=[-r[0],-r[1]];
+  if(KL.aurora && AUR.length){
+   for(var i=0;i<AUR.length;i++){
+    var k=AUR[i];
+    if(d3.geoDistance([k[0],k[1]],orta)>1.57)continue;
+    var q=p([k[0],k[1]]),pr=k[2];
+    var renk=pr>=60?'#ff00ff':pr>=40?'#ff44aa':pr>=25?'#ff4444':'#ffcc44';
+    var rr=1.4+pr/35;
+    x.fillStyle=renk;
+    x.fillRect(q[0]-rr,q[1]-rr,rr*2,rr*2);
+   }
+  }
+  function eonCiz(arr,renk,ring){
+   if(!arr.length)return;
+   for(var i=0;i<arr.length;i++){
+    var k=arr[i];
+    if(d3.geoDistance([k.lo,k.la],orta)>1.57)continue;
+    var q=p([k.lo,k.la]);
+    x.beginPath();x.arc(q[0],q[1],3.2,0,7);x.fillStyle=renk;x.fill();
+    if(ring){
+     x.beginPath();x.arc(q[0],q[1],5.5+(t/90)%5.5,0,7);x.strokeStyle=ring;x.stroke();
+    }
+   }
+  }
+  if(KL.yangin)eonCiz(EON.yangin,'#ff8800','rgba(255,136,0,.45)');
+  if(KL.volkan)eonCiz(EON.volkan,'#ff2244','rgba(255,34,68,.45)');
+  if(KL.firtina)eonCiz(EON.firtina,'#00aaff','rgba(0,170,255,.45)');
+ }
+ var eski=(typeof kare==='function')?kare:window.kare;
+ if(typeof eski==='function'){
+  var yeni=function(t){eski(t);x.save();katmanCiz(t);x.restore();};
+  window.kare=yeni;
+  try{kare=yeni;}catch(e){}
+ }
+ auroraAl();eonetAl('wildfires','yangin');eonetAl('volcanoes','volkan');eonetAl('severeStorms','firtina');
+})();
+</script>
 </body></html>
