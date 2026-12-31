@@ -48,6 +48,7 @@ button:active{background:#200}
 
 <div id="uyari" class="uyari"></div>
 <div id="panel" class="panel">Henüz taranmadı.</div>
+<div id="tesis" class="panel">Acil tesisler: tara ve gör.</div>
 <div id="harita"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -146,6 +147,7 @@ async function tara(){
   $('uyari').textContent='⚠️ DİKKAT: '+tehlikeli.length+' önemli deprem! En büyüğü M'+enBuyuk.properties.mag.toFixed(1)+' — '+enBuyuk.properties.place;
   $('uyari').classList.add('acik');
  }
+ tesisAl(la,lo);
  harita.setView([la,lo],4);
 }
 
@@ -166,6 +168,37 @@ $('konum').onclick=()=>{
   alert('Konum alınamadı: '+e.message);
  });
 };
+
+
+async function tesisAl(la,lo){
+ const el=$('tesis');
+ if(el) el.textContent='Acil tesisler (25 km) taranıyor...';
+ try{
+  const q='[out:json][timeout:20];('
+   +'node["amenity"="hospital"](around:25000,'+la+','+lo+');'
+   +'node["amenity"="fire_station"](around:25000,'+la+','+lo+');'
+   +'node["amenity"="police"](around:25000,'+la+','+lo+');'
+   +');out tags;';
+  const r=await fetch('https://overpass-api.de/api/interpreter',{
+   method:'POST',
+   headers:{'Content-Type':'application/x-www-form-urlencoded'},
+   body:'data='+encodeURIComponent(q)
+  });
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const d=await r.json();
+  const els=d.elements||[];
+  let h=0,f=0,p2=0;
+  els.forEach(e=>{
+   const a=e.tags&&e.tags.amenity;
+   if(a==='hospital')h++;
+   else if(a==='fire_station')f++;
+   else if(a==='police')p2++;
+  });
+  if(el) el.innerHTML='<b style="color:#ffb454">Acil tesisler (25 km içi)</b><br>Hastane: '+h+' · İtfaiye: '+f+' · Polis: '+p2;
+ }catch(e){
+  if(el) el.textContent='Acil tesis verisi alınamadı: '+e.message;
+ }
+}
 
 // Açılışta Aşkabat'ı tara
 tara();

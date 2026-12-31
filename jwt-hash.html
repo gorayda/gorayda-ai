@@ -35,6 +35,12 @@ input[type=file]{color:#f88;margin:6px 0}
 <button id="dhes">Dosya SHA-256</button>
 <div id="hout" class="kutu v">Hazır.</div>
 
+<h2>İki Metni Karşılaştır (SHA-256)</h2>
+<textarea id="m1" placeholder="Birinci metin..."></textarea>
+<textarea id="m2" placeholder="İkinci metin..."></textarea>
+<button id="karsilastir">Karşılaştır</button>
+<div id="kout" class="kutu v">Hazır.</div>
+
 <script>
 const $=i=>document.getElementById(i);
 function b64u(s){
@@ -102,6 +108,18 @@ $('dhes').onclick=async()=>{
  if(!f){$('hout').textContent='Dosya seçilmedi.';return;}
  const buf=await f.arrayBuffer();
  $('hout').textContent=f.name+'\n'+f.size+' bayt\n'+await sha256Hex(buf);
+};
+
+$('karsilastir').onclick=async()=>{
+ const a=$('m1').value, b=$('m2').value;
+ if(!a&&!b){$('kout').textContent='İki metin de boş.';return;}
+ const ha=await sha256Hex(new TextEncoder().encode(a));
+ const hb=await sha256Hex(new TextEncoder().encode(b));
+ const ayni=ha===hb;
+ $('kout').innerHTML=
+  'A: '+ha+'<br>'+
+  'B: '+hb+'<br>'+
+  (ayni?'<span class="g">AYNI</span>':'<span class="r">FARKLI</span>');
 };
 </script>
 </body>

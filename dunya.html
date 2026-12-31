@@ -122,24 +122,56 @@ x.onclick=function(){p.style.display='none';};
  if(typeof p==='undefined'||typeof x==='undefined'||typeof kare==='undefined')return;
  var AUR=[];
  var EON={yangin:[],volkan:[],firtina:[]};
- var KL={aurora:true,yangin:true,volkan:true,firtina:true};
- var adlar={aurora:'Aurora',yangin:'Yangın',volkan:'Volkan',firtina:'Fırtına'};
+ var KL={aurora:true,yangin:true,volkan:true,firtina:true,iss:true,saha:true};
+ var adlar={aurora:'Aurora',yangin:'Yangın',volkan:'Volkan',firtina:'Fırtına',iss:'ISS',saha:'Saha'};
  var st=document.createElement('style');
- st.textContent='#klK{position:fixed;left:6px;top:64px;z-index:96;display:flex;flex-direction:column;gap:4px;font-family:monospace}#klK button{font:11px monospace;padding:4px 6px;background:#140000;color:#f55;border:1px solid #900;border-radius:6px;min-width:86px;text-align:left}#klK button.acik{background:#400;color:#fff;border-color:#f00}';
+ st.textContent='#klK{position:fixed;left:6px;top:64px;z-index:96;display:flex;flex-direction:column;gap:4px;font-family:monospace}#klK button{font:11px monospace;padding:4px 6px;background:#140000;color:#f55;border:1px solid #900;border-radius:6px;min-width:86px;text-align:left}#klK button.acik{background:#400;color:#fff;border-color:#f00}#klL{position:fixed;left:6px;top:230px;z-index:96;font-family:monospace;font-size:10px;background:rgba(5,0,0,.85);border:1px solid #900;border-radius:6px;padding:6px;color:#c88;line-height:16px}#klL span.sw{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:middle}';
  document.head.appendChild(st);
  var kk=document.createElement('div');kk.id='klK';
- ['aurora','yangin','volkan','firtina'].forEach(function(id){
+ ['aurora','yangin','volkan','firtina','iss','saha'].forEach(function(id){
   var b=document.createElement('button');b.dataset.kl=id;b.textContent=adlar[id];
   b.className=KL[id]?'acik':'';
   b.onclick=function(){KL[id]=!KL[id];b.className=KL[id]?'acik':'';};
   kk.appendChild(b);
  });
  document.body.appendChild(kk);
+ var lg=document.createElement('div');lg.id='klL';
+ lg.innerHTML='<div style="color:#c88;margin-bottom:2px">Renk açıklaması</div>'+
+  '<div><span class="sw" style="background:#ffcc44"></span>aurora %15-25</div>'+
+  '<div><span class="sw" style="background:#ff4444"></span>aurora %25-40</div>'+
+  '<div><span class="sw" style="background:#ff44aa"></span>aurora %40-60</div>'+
+  '<div><span class="sw" style="background:#ff00ff"></span>aurora %60+</div>'+
+  '<div><span class="sw" style="background:#ff8800"></span>yangın</div>'+
+  '<div><span class="sw" style="background:#ff2244"></span>volkan</div>'+
+  '<div><span class="sw" style="background:#00aaff"></span>fırtına</div><div><span class="sw" style="background:#fff"></span>ISS</div><div><span class="sw" style="background:#ff88cc"></span>saha notu</div>';
+ document.body.appendChild(lg);
  function guncelleBtn(id,adet){
   var b=kk.querySelector('[data-kl="'+id+'"]');if(!b)return;
   b.textContent=adlar[id]+' ('+adet+')';
  }
- function auroraAl(){
+ var SAHA=[];
+ function sahaAl(){
+  try{
+   var ham=JSON.parse(localStorage.getItem('gorayda_saha_notlari_v1')||'[]');
+   var simdi=Date.now(), omur=6*3600*1000;
+   SAHA=ham.filter(function(n){return n && simdi-n.zaman<omur && typeof n.lat==='number' && typeof n.lon==='number';});
+   guncelleBtn('saha', SAHA.length);
+  }catch(e){ SAHA=[]; guncelleBtn('saha', 0); }
+ }
+  var ISS=null,ISSIZ=[];
+ function issAl(){
+  fetch('https://api.wheretheiss.at/v1/satellites/25544',{cache:'no-store'})
+   .then(function(r){return r.json();})
+   .then(function(d){
+    if(d && typeof d.latitude==='number'){
+     ISS={lat:d.latitude,lon:d.longitude,alt:d.altitude,vel:d.velocity};
+     ISSIZ.push([d.longitude,d.latitude]);
+     if(ISSIZ.length>20)ISSIZ.shift();
+     guncelleBtn('iss', Math.round(d.altitude)+' km');
+    }
+   }).catch(function(){});
+ }
+  function auroraAl(){
   fetch('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json',{cache:'no-store'})
    .then(function(r){return r.json();})
    .then(function(d){
@@ -197,6 +229,33 @@ x.onclick=function(){p.style.display='none';};
   if(KL.yangin)eonCiz(EON.yangin,'#ff8800','rgba(255,136,0,.45)');
   if(KL.volkan)eonCiz(EON.volkan,'#ff2244','rgba(255,34,68,.45)');
   if(KL.firtina)eonCiz(EON.firtina,'#00aaff','rgba(0,170,255,.45)');
+  if(KL.iss && ISS){
+   for(var j=0;j<ISSIZ.length;j++){
+    var pz=ISSIZ[j];
+    if(d3.geoDistance(pz,orta)>1.57)continue;
+    var qz=p(pz);
+    x.beginPath();x.arc(qz[0],qz[1],1.6,0,7);x.fillStyle='rgba(255,255,255,.35)';x.fill();
+   }
+   if(d3.geoDistance([ISS.lon,ISS.lat],orta)<=1.57){
+    var qi=p([ISS.lon,ISS.lat]);
+    x.beginPath();x.arc(qi[0],qi[1],4.2,0,7);x.fillStyle='#ffffff';x.fill();
+    x.strokeStyle='#0af';x.lineWidth=1.5;x.stroke();
+    x.beginPath();x.arc(qi[0],qi[1],7+((t/200)%5),0,7);x.strokeStyle='rgba(0,170,255,.6)';x.stroke();
+    x.lineWidth=1;
+   }
+  }
+ 
+  if(KL.saha && SAHA.length){
+   var renkS={yol:'#ff4444',hava:'#ffb454',elektrik:'#ffee44',kamera:'#ff88cc',diger:'#88aaff'};
+   for(var si=0;si<SAHA.length;si++){
+    var sn=SAHA[si];
+    if(d3.geoDistance([sn.lon,sn.lat],orta)>1.57)continue;
+    var qs=p([sn.lon,sn.lat]);
+    var rc=renkS[sn.tur]||'#f55';
+    x.beginPath();x.arc(qs[0],qs[1],3.4,0,7);x.fillStyle=rc;x.fill();
+    x.beginPath();x.arc(qs[0],qs[1],6.2,0,7);x.strokeStyle=rc;x.lineWidth=1;x.stroke();
+   }
+  }
  }
  var eski=(typeof kare==='function')?kare:window.kare;
  if(typeof eski==='function'){
@@ -204,7 +263,33 @@ x.onclick=function(){p.style.display='none';};
   window.kare=yeni;
   try{kare=yeni;}catch(e){}
  }
- auroraAl();eonetAl('wildfires','yangin');eonetAl('volcanoes','volkan');eonetAl('severeStorms','firtina');
+ auroraAl();eonetAl('wildfires','yangin');eonetAl('volcanoes','volkan');eonetAl('severeStorms','firtina');issAl();setInterval(issAl,10000);
+ var sb=document.createElement('div');
+ sb.id='sb';
+ sb.style.cssText='position:fixed;left:8px;bottom:12px;right:8px;z-index:95;background:rgba(5,0,0,.92);border:1px solid #900;border-radius:8px;padding:8px;font:12px monospace;color:#f88;display:none';
+ document.body.appendChild(sb);
+ c.addEventListener('click',function(e){
+  if(!SAHA.length){sb.style.display='none';return;}
+  var rr=p.rotate(),ortac=[-rr[0],-rr[1]];
+  var pt=yer(e),en=null,enD=1e9;
+  for(var i=0;i<SAHA.length;i++){
+   var n=SAHA[i];
+   if(d3.geoDistance([n.lon,n.lat],ortac)>1.57)continue;
+   var q=p([n.lon,n.lat]);
+   var d=Math.hypot(q[0]-pt[0],q[1]-pt[1]);
+   if(d<enD){enD=d;en=n;}
+  }
+  if(en && enD<18){
+   var et={yol:'Yol kapalı',hava:'Hava açık',elektrik:'Elektrik kesintisi',kamera:'Canlı kamera',diger:'Diğer'};
+   var kd=Math.max(0,Math.floor((en.zaman+6*3600*1000-Date.now())/60000));
+   sb.innerHTML='<b style="color:#ffb454">'+(et[en.tur]||en.tur)+'</b> · kalan '+kd+' dk'+(en.metin?'<br>'+en.metin.replace(/</g,'&lt;'):'');
+   sb.style.display='block';
+  } else {
+   sb.style.display='none';
+  }
+ });
+ sahaAl();setInterval(sahaAl,60000);
+
 })();
 </script>
 </body></html>
