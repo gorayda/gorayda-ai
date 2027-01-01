@@ -75,8 +75,8 @@ function taintTara(kod){
       if(/^(document\.write(ln)?|eval|Function)$/.test(y))sink(n,y,V(...a));
       if(/^(setTimeout|setInterval|location\.(assign|replace))$/.test(y))sink(n,y,a[0]);
       if(/(^|\.)insertAdjacentHTML$/.test(y))sink(n,'insertAdjacentHTML',a[1]);
-      if(/^(encodeURIComponent|parseInt|parseFloat|Number)$/.test(y))return V();
-      if(/^DOMPurify[.]sanitize$/.test(y))return {t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
+      if(/^(encodeURIComponent|parseInt|parseFloat|Number|Boolean|Math[.][a-z]+)$/.test(y))return V();
+      if(!c.f.size&&/^(DOMPurify[.]sanitize|sanitizeHtml|filterXSS|xss|he[.](encode|escape)|_[.]escape|validator[.]escape|escapeHtml)$/.test(y))return {t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
       if(/^(localStorage|sessionStorage)\.getItem$/.test(y))return S(y);
       if(c.f.size)return V(...[...c.f].map(f=>cagir(f,a)));
       const veri=V(c,...a);
