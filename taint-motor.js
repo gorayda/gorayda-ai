@@ -3,6 +3,16 @@ function taintTara(kod){
   const o={ecmaVersion:'latest',locations:true};
   let ast;
   try{ast=A.parse(kod,o)}catch(e){ast=A.parse(kod,{...o,sourceType:'module'})}
+  // if(false), 0?a:b gibi olu dallari at
+  (function buda(n){
+    if(Array.isArray(n))return n.forEach(buda);
+    if(!n||typeof n.type!=='string')return;
+    while((n.type==='IfStatement'||n.type==='ConditionalExpression')&&n.test.type==='Literal'){
+      const d=n.test.value||n.test.regex?n.consequent:n.alternate;
+      delete n.test;delete n.consequent;delete n.alternate;Object.assign(n,d||{type:'EmptyStatement'});
+    }
+    for(const k in n)if(k!=='loc')buda(n[k]);
+  })(ast);
   const guven=new Set(), bulgu=new Map(), yigin=new Set(), cagrilan=new Set(); let adim=0;
   const V=(...a)=>({t:new Set(a.flatMap(x=>x?[...x.t]:[])),f:new Set(a.flatMap(x=>x?[...x.f]:[]))});
   const S=ad=>({t:new Set([ad]),f:new Set()});
@@ -121,6 +131,7 @@ function taintTara(kod){
       }
       if(!c.f.size&&/^(DOMPurify[.]sanitize|sanitizeHtml|filterXSS|xss|he[.](encode|escape)|_[.]escape|validator[.]escape|escapeHtml)$/.test(y))return y.startsWith('DOMPurify')||guven.add(y),{t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
       if(/^(localStorage|sessionStorage)\.getItem$/.test(y))return S(y);
+      if(y==='Object.assign'&&n.arguments.length>1)yaz(n.arguments[0],s,V(...a.slice(1)));
       if(y==='fetch')return S('fetch');
       if(/(^|\.)addEventListener$/.test(y)&&n.arguments[0]&&n.arguments[0].value==='message'&&a[1])a[1].f.forEach(f=>cagir(f,[S('message')]));
       if(c.f.size){const alici=n.callee.type==='MemberExpression'?V(gez(n.callee.object,s)):(n.type==='NewExpression'?V(c):null);return V(...[...c.f].map(f=>cagir(f,a,alici)));}
