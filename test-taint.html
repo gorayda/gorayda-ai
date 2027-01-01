@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taint Motor Test | Gorayda</title>
+<style>
+body{background:#050000;color:#f55;font:14px monospace;margin:0;padding:10px}
+h1{font-size:17px;margin:4px 0}
+a{color:#f88}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px;margin:2px}
+button:active{background:#200}
+.ozet{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font-size:13px}
+.ozet b{color:#ffb454}
+.test{background:#0a0000;border:1px solid #900;border-radius:6px;padding:6px;margin:3px 0;font-size:12px;display:flex;gap:8px;align-items:flex-start}
+.test .ikon{font-weight:bold;min-width:22px}
+.test.pass .ikon{color:#7f7}
+.test.fail .ikon{color:#f44}
+.test .isim{color:#f88;flex:1}
+.test .detay{color:#c88;font-size:11px;flex-basis:100%;padding-left:28px;word-break:break-all}
+.v{color:#c88;font-size:12px}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Taint Motor Otomatik Test</h1>
+<div class="ozet" id="bilgi">Yükleniyor...</div>
+
+<!-- taint-motor.js son kismi bu elemanlari ariyor -->
+<div style="display:none">
+  <textarea id="gir"></textarea>
+  <input type="file" id="ekdosya">
+  <button id="analiz"></button>
+  <button id="temizle"></button>
+  <div id="sonuc"></div>
+</div>
+
+<div class="ozet" id="ozet">Başlamak için "Testi Başlat"a bas.</div>
+<button id="basla">Testi Başlat</button>
+<button id="kopya">Sonucu kopyala</button>
+<div id="sonucTest"></div>
+
+<script src="acorn.js"></script>
+<script src="taint-motor.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+let sonuclar=[];
+
+const TESTS=[
+ {ad:'1. Alias okuma (o.b)', bek:true, kod:'const o={};\nconst p=o;\np.b=location.hash;\nel.innerHTML=o.b;'},
+ {ad:'2. Alias okuma (p.b)', bek:true, kod:'const o={};\nconst p=o;\np.b=location.hash;\nel.innerHTML=p.b;'},
+ {ad:'3. Class field this.x', bek:true, kod:'class C {\n  x = location.hash;\n  m(){ el.innerHTML = this.x; }\n}'},
+ {ad:'4. Obje metodu (cagrilmadan)', bek:true, kod:'const o={x:location.hash,m(){el.innerHTML=this.x}};'},
+ {ad:'5. Obje metodu (cagri ile)', bek:true, kod:'const o={x:location.hash,m(){el.innerHTML=this.x}};\no.m();'},
+ {ad:'6. Sequence eval', bek:true, kod:'(0,eval)(location.hash);'},
+ {ad:'7. Eval alias atama', bek:true, kod:'let f;\nf=eval;\nf(location.hash);'},
+ {ad:'8. setAttribute srcdoc', bek:true, kod:"el.setAttribute('srcdoc', location.hash);"},
+ {ad:'9. Basit var + innerHTML', bek:true, kod:'var x = location.hash;\nel.innerHTML = x;'},
+ {ad:'10. URLSearchParams + write', bek:true, kod:'const p = new URLSearchParams(location.search);\nconst q = p.get("q");\ndocument.write("<h1>"+q+"</h1>");'},
+ {ad:'11. Fonksiyon parametresi', bek:true, kod:'function f(s){ el.innerHTML = s; }\nf(location.hash);'},
+ {ad:'12. Closure', bek:true, kod:'let x = location.hash;\nfunction h(){ el.innerHTML = x; }'},
+ {ad:'13. DOMPurify (temiz olmali)', bek:false, kod:'el.innerHTML = DOMPurify.sanitize(location.hash);'},
+ {ad:'14. encodeURIComponent (temiz olmali)', bek:false, kod:'el.innerHTML = encodeURIComponent(location.hash);'},
+ {ad:'15. textContent (temiz olmali)', bek:false, kod:'el.textContent = location.hash;'}
+];
+
+function ciz(){
+ const D=$('sonucTest');D.innerHTML='';
+ sonuclar.forEach(s=>{
+  const d=document.createElement('div');d.className='test '+s.durum;
+  const ik=s.durum==='pass'?'[OK]':s.durum==='fail'?'[HATA]':'[?]';
+  d.innerHTML='<span class="ikon">'+ik+'</span><div class="isim">'+s.ad+
+   (s.detay?'<div class="detay">'+s.detay.replace(/</g,'&lt;')+'</div>':'')+'</div>';
+  D.appendChild(d);
+ });
+ const p=sonuclar.filter(s=>s.durum==='pass').length;
+ const f=sonuclar.filter(s=>s.durum==='fail').length;
+ $('ozet').innerHTML='<b>'+p+'</b> basarili · <b style="color:#f44">'+f+'</b> basarisiz · toplam '+sonuclar.length;
+}
+
+function basla(){
+ sonuclar=[];
+ if(typeof taintTara!=='function'){$('ozet').textContent='taintTara yuklu degil - taint-motor.js yuklenemedi';return;}
+ if(typeof acorn==='undefined'){$('ozet').textContent='acorn yuklu degil - acorn.js yuklenemedi';return;}
+ TESTS.forEach(t=>{
+  const t0=performance.now();
+  try{
+   const r=taintTara(t.kod);
+   const bulundu=r.bulgu.length>0;
+   const sure=Math.round(performance.now()-t0);
+   const durum=(bulundu===t.bek)?'pass':'fail';
+   let det=(t.bek?'beklenen: bulgu':'beklenen: temiz')+' | bulunan: '+r.bulgu.length;
+   if(r.bulgu.length)det+=' | '+r.bulgu.map(b=>b.line+':'+b.ad).join(', ');
+   if(r.guven.length)det+=' | guven: '+r.guven.join(',');
+   if(r.kesildi)det+=' | KESILDI';
+   det+=' | '+sure+'ms';
+   sonuclar.push({ad:t.ad,durum,detay:det});
+  }catch(e){
+   sonuclar.push({ad:t.ad,durum:'fail',detay:'HATA: '+e.message});
+  }
+ });
+ ciz();
+}
+
+$('basla').onclick=basla;
+$('kopya').onclick=()=>{
+ const txt=JSON.stringify({zaman:new Date().toISOString(),ozet:{toplam:sonuclar.length,pass:sonuclar.filter(s=>s.durum==='pass').length,fail:sonuclar.filter(s=>s.durum==='fail').length},sonuclar},null,2);
+ if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert('JSON kopyalandi'));
+ else prompt('JSON:',txt);
+};
+
+if(typeof taintTara==='function'&&typeof acorn!=='undefined'){
+ $('bilgi').textContent='taintTara yuklu · acorn yuklu · 15 senaryo hazir';
+}else if(typeof taintTara==='function'){
+ $('bilgi').textContent='taintTara yuklu · acorn YOK';
+}else{
+ $('bilgi').textContent='taintTara YOK - motor yuklenemedi';
+}
+ciz();
+</script>
+</body>
+</html>
