@@ -9,7 +9,7 @@ function basla(){document.body.appendChild(c);var x=c.getContext("2d"),p=d3.geoO
  d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(function(w){kara=topojson.feature(w,w.objects.countries)});
  setInterval(function(){if(!document.hidden)ciz()},80)}
 function topo(){yukle("https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js",basla)}
-if(window.d3)topo();else yukle("https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js",topo);
+if(!/dunya/.test(location.pathname))if(window.d3)topo();else yukle("https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js",topo);
 })();
 /* EFEKT */
 (function(){
@@ -18,7 +18,7 @@ st.textContent="#tara{position:fixed;left:0;right:0;top:0;height:3px;background:
 document.head.appendChild(st);
 function ekle(id){var d=document.createElement("div");d.id=id;document.body.appendChild(d);return d}
 ekle("tara");
-try{if(location.hash=="#ac"||!sessionStorage.getItem("acildi")){sessionStorage.setItem("acildi","1");var a=ekle("ac");a.innerHTML='<div style="width:70%;max-width:340px;border:2px solid #f22;box-shadow:0 0 16px #f00;padding:18px;text-align:center"><div id="ay">YÜKLENİYOR 0%</div><div style="border:1px solid #900;height:18px;margin-top:12px"><div id="ad" style="height:100%;width:0;background:#f22;box-shadow:0 0 10px #f00"></div></div></div>';
+try{if(location.hash=="#ac"||!sessionStorage.getItem("acildi")||(/dunya/.test(location.pathname)&&!/\.html/.test(document.referrer))){sessionStorage.setItem("acildi","1");var a=ekle("ac");a.innerHTML='<div style="width:70%;max-width:340px;border:2px solid #f22;box-shadow:0 0 16px #f00;padding:18px;text-align:center"><div id="ay">YÜKLENİYOR 0%</div><div style="border:1px solid #900;height:18px;margin-top:12px"><div id="ad" style="height:100%;width:0;background:#f22;box-shadow:0 0 10px #f00"></div></div></div>';
 var n=0,say=setInterval(function(){n+=2;document.getElementById("ad").style.width=n+"%";document.getElementById("ay").textContent=n<100?"YÜKLENİYOR "+n+"%":"> SİSTEM HAZIR_";if(n>=100){clearInterval(say);setTimeout(function(){a.remove()},1500)}},50)}}catch(e){}
 document.querySelectorAll("h1,h2").forEach(function(h){if(h.children.length)return;var t=h.textContent,i=0;h.style.minHeight=h.offsetHeight+"px";h.textContent="";
  var z=setInterval(function(){h.textContent=t.slice(0,++i);if(i>=t.length)clearInterval(z)},130)});
