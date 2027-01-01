@@ -4,7 +4,7 @@ function alanlar(d){
   const v=new DataView(d.buffer,d.byteOffset,d.length), out=[];
   const ad=(a,n)=>String.fromCharCode(...d.subarray(a,a+n));
   if(d.length>8&&v.getUint32(0)===0x89504E47){
-    for(let i=8;i+12<=d.length&&out.length<100;){
+    for(let i=8;i+8<=d.length&&out.length<100;){
       const n=v.getUint32(i), son=i+12+n, tip=ad(i+4,4);
       if(son>d.length){out.push(tip+' @'+i+': '+n+' bayt, eksik/kesik');break}
       let s=tip+' @'+i+': '+n+' bayt, CRC '+(crc32(d.subarray(i+4,i+8+n))===v.getUint32(i+8+n)?'dogru':'BOZUK');
@@ -36,3 +36,30 @@ analiz=function(){
   kart('Entropi (0-8)','<div class="v">Turuncu: sikistirilmis ya da sifreli olabilir.</div><div style="max-height:30vh;overflow:auto">'+h+'</div>');
 };
 $('coz').onclick=analiz;
+
+MAGIC.push(['TAR',d=>d.length>=262&&String.fromCharCode(...d.subarray(257,262))==='ustar']);
+const eskiGirdi=girdiCoz;
+girdiCoz=function(ham){
+  const L=ham.trim().split('\n').filter(x=>x.trim());
+  const dokum=L.length&&/^\s*[0-9a-f]{7,8}(:\s|\s.*\|.*\|\s*$)/i.test(L[0]);
+  if(!dokum)return eskiGirdi(ham);
+  if(L.some(x=>x.trim()==='*'))return {hata:'Dokumde * satiri var, hexdump -C -v kullan'};
+  const hex=L.map(x=>{
+    const iki=/^\s*[0-9a-f]+:/i.test(x);
+    const g=x.trim().replace(/^[0-9a-f]+:?\s*/i,'');
+    return iki?g.split(/\s{2,}/)[0]:g.split('|')[0];
+  }).join('');
+  const b=hexParse(hex);
+  return b.length?{bytes:b,mod:'hexdump'}:{hata:'Dokum cozulemedi'};
+};
+const eskiZaman=zamanAdaylari;
+zamanAdaylari=function(d){
+  const out=[], v=new DataView(d.buffer,d.byteOffset,d.length);
+  for(let i=0;i+8<=d.length&&out.length<5;i++){
+    for(const le of [true,false]){
+      const n=Number(v.getBigUint64(i,le));
+      if(n>=946684800000&&n<=1893456000000)out.push({offset:i,endian:le?'LE 64':'BE 64',deger:n,tip:'unix ms',tarih:new Date(n).toISOString()});
+    }
+  }
+  return out.concat(eskiZaman(d)).slice(0,10);
+};
