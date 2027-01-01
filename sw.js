@@ -1,5 +1,5 @@
-const C='gorayda-13';
-const ON=['./','app2.js','blue.html','araclar.html','rontgen.html','tema.js','pwa.js','dunya.html','sir-tarayici.html','jwt-hash.html','steganografi.html','log-avcisi.html','saha-notu.html','yakinimda.html','uzay-hava.html','katmanlar.html','brifing.html','dosya-analiz.html','eposta-analiz.html','ikili-analiz.html','redos-simulator.html','taint-analiz.html'];
+const C='gorayda-14';
+const ON=['./','app2.js','blue.html','araclar.html','rontgen.html','tema.js','pwa.js','dunya.html','sir-tarayici.html','jwt-hash.html','steganografi.html','log-avcisi.html','saha-notu.html','yakinimda.html','uzay-hava.html','katmanlar.html','brifing.html','dosya-analiz.html','eposta-analiz.html','ikili-analiz.html','redos-simulator.html','taint-analiz.html','taint-motor.js','acorn.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(ON.map(u=>c.add(u).catch(()=>{})))));});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const ks=await caches.keys();
