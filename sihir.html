@@ -1,0 +1,78 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sihirli çözücü</title>
+<body style="background:#050000;color:#f88;font:14px monospace;padding:8px">
+<h3>Sihirli çözücü (5 kat)</h3>
+<textarea id="g" rows="6" style="width:100%;box-sizing:border-box;background:#100;color:#f88"></textarea>
+<button id="b">Çöz</button> <button id="t">Kendini test et</button><pre id="o" style="white-space:pre-wrap;word-break:break-all"></pre>
+<script>
+const enc=new TextEncoder(),latin=b=>Array.from(b,x=>String.fromCharCode(x)).join('');
+const yazi=b=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return null}};
+const parca=(s,re,n)=>re.test(s)?Uint8Array.from(s.trim().split(/[\s,:]+/),x=>parseInt(x,n)):null;
+const harf=(s,f)=>enc.encode(s.replace(/[a-z]/gi,c=>{const a=c<'a'?65:97;return String.fromCharCode(a+f(c.charCodeAt(0)-a))}));
+const MORS=Object.fromEntries('.- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----.'.split(' ').map((m,i)=>[m,'abcdefghijklmnopqrstuvwxyz0123456789'[i]]));
+// her biri: metin -> bayt ya da null
+const OP={
+ base64:s=>{s=s.replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/');if(s.length<4||!/^[A-Za-z0-9+/]+=*$/.test(s)||s.replace(/=+$/,'').length%4===1)return null;return Uint8Array.from(atob(s.replace(/=+$/,'')),c=>c.charCodeAt(0))},
+ base32:s=>{s=s.replace(/[\s=]/g,'');if(s.length<8||!/^[A-Z2-7]+$/.test(s))return null;let v=0,n=0,o=[];for(const c of s){v=((v<<5)|'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c))&4095;n+=5;if(n>=8){n-=8;o.push(v>>n&255)}}return Uint8Array.from(o)},
+ hex:s=>{const h=s.replace(/0x|\\x|[\s,:]/g,'');return h.length>3&&h.length%2===0&&/^[0-9a-f]+$/i.test(h)?Uint8Array.from(h.match(/../g),x=>parseInt(x,16)):null},
+ ikilik:s=>parca(s,/^\s*[01]{8}([\s,]+[01]{8})+\s*$/,2),
+ onluk:s=>parca(s,/^\s*(1?\d?\d|2[0-4]\d|25[0-5])([\s,]+(1?\d?\d|2[0-4]\d|25[0-5])){3,}\s*$/,10),
+ url:s=>/%[0-9a-f]{2}/i.test(s)?enc.encode(decodeURIComponent(s)):null,
+ html:s=>/&#x?[0-9a-f]+;/i.test(s)?enc.encode(s.replace(/&#(x?)([0-9a-f]+);/gi,(a,x,n)=>String.fromCodePoint(parseInt(n,x?16:10)))):null,
+ mors:s=>/^[.\-\/\s]{5,}$/.test(s)?enc.encode(s.trim().split(/\s*\/\s*/).map(k=>k.split(/\s+/).map(m=>MORS[m]||'?').join('')).join(' ')):null,
+ rot47:s=>enc.encode(s.replace(/[!-~]/g,c=>String.fromCharCode(33+(c.charCodeAt(0)+14)%94))),
+ atbash:s=>harf(s,x=>25-x),
+ ters:s=>enc.encode([...s].reverse().join(''))
+};
+for(let k=1;k<26;k++)OP['sezar'+k]=s=>harf(s,x=>(x+k)%26);
+const DIL={en:[8.2,1.5,2.8,4.3,12.7,2.2,2,6.1,7,.15,.8,4,2.4,6.7,7.5,1.9,.1,6,6.3,9.1,2.8,1,2.4,.15,2,.07],tr:[11.9,2.8,2.5,4.7,9,.5,1.3,1.2,13.7,.03,4.7,5.9,3.8,7.5,3.3,.9,.01,6.7,4.9,3.3,4.9,1,.01,.01,3.3,1.5]};
+const SOZ=/\b(the|and|is|you|to|of|hello|world|flag|password|bir|ve|bu|merhaba|dunya|salam|gizli|secret|http)\b/gi;
+const IMZA=[['PNG','\x89PNG'],['JPEG','\xff\xd8\xff'],['ZIP','PK\x03\x04'],['PDF','%PDF'],['ELF','\x7fELF']];
+function puan(b){
+  const s=latin(b),m=IMZA.find(x=>s.startsWith(x[1]));if(m)return {p:200,not:m[0]+' dosyası'};
+  const m8=yazi(b);if(m8===null)return {p:-50,not:'ikili'};
+  const bas=[...m8].filter(c=>c>=' '||'\n\r\t'.includes(c)).length/[...m8].length;
+  const l=m8.toLowerCase().replace(/[^a-z]/g,'');
+  let ki=999;if(l.length)for(const f of Object.values(DIL)){const n=Array(26).fill(0);for(const c of l)n[c.charCodeAt(0)-97]++;ki=Math.min(ki,f.reduce((t,e,i)=>t+(n[i]-e*l.length/100)**2/(e*l.length/100+1),0)/l.length)}
+  const bosluk=(m8.match(/ /g)||[]).length/m8.length;
+  let p=bas*40-Math.min(ki,10)*4+Math.min((m8.match(SOZ)||[]).length,8)*12+(bosluk>.08&&bosluk<.3?10:0)+(m8.match(/[a-zçğıöşü ]/gi)||[]).length/m8.length*30;
+  if(/^\s*[\[{].*[\]}]\s*$/s.test(m8)){try{JSON.parse(m8);p+=60}catch(e){}}
+  return {p,not:''};
+}
+async function ac(b,tur){
+  const r=new Blob([b]).stream().pipeThrough(new DecompressionStream(tur)).getReader(),l=[];let n=0;
+  for(;;){const {done,value}=await r.read();if(done)break;l.push(value);if((n+=value.length)>1e6){r.cancel();break}}
+  return new Uint8Array(await new Blob(l).arrayBuffer());
+}
+async function sihir(girdi){
+  let on=[{b:enc.encode(girdi),yol:[]}];const gor=new Set([girdi]),son=[];
+  for(let kat=0;kat<5&&on.length;kat++){
+    const yeni=[];
+    const ekle=(x,ad,b)=>{if(!b||!b.length)return;const k=latin(b);if(gor.has(k))return;gor.add(k);const a={b,yol:[...x.yol,ad],...puan(b)};a.p-=a.yol.length*3;yeni.push(a)};
+    for(const x of on){
+      if(x.b[0]===31&&x.b[1]===139)try{ekle(x,'gzip',await ac(x.b,'gzip'))}catch(e){}
+      if(x.b[0]===120)try{ekle(x,'zlib',await ac(x.b,'deflate'))}catch(e){}
+      const s=yazi(x.b);
+      // harf kaydirmalari ust uste denenmez
+      const dondu=x.yol.some(a=>/sezar|atbash|rot47/.test(a));
+      if(s!==null)for(const ad in OP){if(dondu&&/sezar|atbash|rot47/.test(ad))continue;try{ekle(x,ad,OP[ad](s))}catch(e){}}
+      // tek bayt XOR: sadece ikili veride
+      if(x.b.length>7&&x.yol.length&&puan(x.b).p<60){let en=null;for(let k=1;k<256;k++){const b=x.b.map(c=>c^k),p=puan(b).p;if(!en||p>en.p)en={k,b,p}}ekle(x,'xor '+en.k,en.b)}
+    }
+    yeni.sort((a,b)=>b.p-a.p);son.push(...yeni.slice(0,20));
+    // umut veren kodlamalar puani dusuk olsa da kalsin
+    on=[...new Set([...yeni.slice(0,40),...yeni.filter(a=>/^(base|hex|ikilik|onluk|url|gzip|xor)/.test(a.yol.at(-1))).slice(0,40)])];
+  }
+  return son.sort((a,b)=>b.p-a.p).slice(0,5);
+}
+const $=i=>document.getElementById(i);
+const goster=a=>a.yol.join(' → ')+' '+a.not+'\n'+(yazi(a.b)??latin(a.b)).slice(0,300);
+$('b').onclick=async()=>{$('o').textContent='Deniyorum...';const r=await sihir($('g').value.trim());$('o').textContent=r.length?r.map(goster).join('\n\n'):'Bulunamadı'};
+$('t').onclick=async()=>{
+  const M='hello world this is the secret password',b=s=>btoa(s),h=s=>Array.from(s,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+  const r13=latin(harf(M,x=>(x+13)%26));
+  const gz=new Uint8Array(await new Response(new Blob([M]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  const L={'base64 x3':b(b(b(M))),'hex + base64':b(h(M)),'rot13 + base64 + url':encodeURIComponent(b(r13)+'=='),'gzip + base64':b(latin(gz)),'xor + hex':h(latin(enc.encode(M).map(c=>c^90))),'ters + base64 + hex':h(b([...M].reverse().join(''))),'mors':'.... . .-.. .-.. --- / .-- --- .-. .-.. -..'};
+  let n=0,o='';for(const ad in L){const r=await sihir(L[ad]),ok=!!r[0]&&yazi(r[0].b)===(ad==='mors'?'hello world':M);n+=ok;o+=(ok?'OK    ':'KALDI ')+ad+'\n'}
+  $('o').textContent=o+'SONUC SIHIR: '+n+'/'+Object.keys(L).length;
+};
+</script>
