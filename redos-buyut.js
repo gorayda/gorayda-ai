@@ -21,3 +21,33 @@ simule=function(){
 };
 $('run').onclick=simule;
 simule();
+
+function redosOner(p){
+  const grup=/\(([A-Za-z0-9])[A-Za-z0-9+*?|]*\)[+*]/g;
+  let m;
+  while((m=grup.exec(p))){
+    const c=m[1];
+    if((m[0].match(/[A-Za-z0-9]/g)||[]).some(x=>x!==c))continue;
+    const harf=[...new Set([c,...(p.match(/[a-z0-9]/gi)||[])])].slice(0,3).concat('!');
+    let dizi=[''], son=[''];
+    for(let n=0;n<7;n++){son=son.flatMap(x=>harf.map(h=>x+h));dizi=dizi.concat(son)}
+    for(const y of [c+'+',c+'*',c+c+'+']){
+      const yeni=p.slice(0,m.index)+y+p.slice(m.index+m[0].length);
+      try{
+        const a=new RegExp(p), b=new RegExp(yeni);
+        const iz=(r,x)=>{const e=r.exec(x);return e?e.index+':'+e[0]:'yok'};
+        if(dizi.every(x=>iz(a,x)===iz(b,x)))return yeni;
+      }catch(e){}
+    }
+  }
+  return null;
+}
+const buyutSimule=simule;
+simule=function(){
+  buyutSimule();
+  const y=redosOner($('pat').value);
+  if(y)$('sonuc').insertAdjacentHTML('beforeend','<div class="kart"><div class="bas">Guvenli Yazim Onerisi</div><div>'+
+    y.replace(/</g,'&lt;')+'</div><div class="v">Sadece 7 karaktere kadar girdilerle karsilastirildi. Yakalama gruplari degisebilir.</div></div>');
+};
+$('run').onclick=simule;
+simule();

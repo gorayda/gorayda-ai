@@ -88,8 +88,8 @@ function parse(pat){
         const min=c==='+'?1:0,max=c==='?'?1:Infinity;
         node={t:'rep',min,max,greedy:!lazy,child:node};
       } else if(c==='{'){
-        const m=pat.slice(i).match(/^\{(\d+)(?:,(\d+))?\}/);
-        if(m){i+=m[0].length;const mn=+m[1];const mx=m[2]?+m[2]:mn;node={t:'rep',min:mn,max:mx,greedy:true,child:node};}
+        const m=pat.slice(i).match(/^\{(\d+)(,(\d*))?\}/);
+        if(m){i+=m[0].length;const mn=+m[1];const mx=m[2]?(m[3]?+m[3]:Infinity):mn;node={t:'rep',min:mn,max:mx,greedy:true,child:node};}
         else break;
       } else break;
     }
