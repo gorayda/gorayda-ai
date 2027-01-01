@@ -8,6 +8,7 @@ function taintTara(kod){
   const S=ad=>({t:new Set([ad]),f:new Set()});
   const kat=(h,v)=>{v.t.forEach(x=>h.t.add(x));v.f.forEach(x=>h.f.add(x))};
   const bul=(s,ad)=>{for(;s;s=s.p)if(s.m.has(ad))return s.m.get(ad)};
+  const kanon=(s,ad)=>{let cur=ad,g=0;while(g++<8){let f=null;for(let t=s;t;t=t.p)if(t.al&&t.al.has(cur)){f=t.al.get(cur);break}if(!f)break;cur=f}return cur};
   const iz=(v,ad)=>({t:new Set([...v.t].map(x=>{const z=x.split(' → ');return z.includes(ad)||z.length>8?x:x+' → '+ad}).slice(0,20)),f:v.f});
   const koy=(s,ad,v)=>{if(!s.m.has(ad))s.m.set(ad,V());kat(s.m.get(ad),iz(v,ad))};
   const yaz=(n,s,v)=>{
@@ -23,7 +24,7 @@ function taintTara(kod){
   const sabit=n=>n.type==='Literal'?String(n.value):n.type==='BinaryExpression'&&n.operator==='+'?sabit(n.left)+sabit(n.right):'?';
   const yol=n=>n.type==='Identifier'?n.name:n.type==='MemberExpression'?yol(n.object)+'.'+(n.computed?sabit(n.property):n.property.name):n.type==='ChainExpression'?yol(n.expression):'?';
   const sink=(n,ad,v)=>{if(v){const html=/^(innerHTML|outerHTML|srcdoc|insertAdjacentHTML|document[.]write(ln)?)$/.test(ad);v={t:new Set([...v.t].filter(x=>!(html&&x.startsWith('✓'))).map(x=>x.replace(/^✓/,''))),f:v.f}}if(v&&v.t.size)bulgu.set(n.loc.start.line+ad,{line:n.loc.start.line,ad,src:[...v.t].filter(x=>!(/^location( →|$)/.test(x)&&[...v.t].some(y=>y.startsWith('location.')))).join(' | ')})};
-  const kapanan=new Set(), kacak=new Set(), sayi=new Map(), takma=new Map(), kok={m:new Map(),p:null};
+  const kapanan=new Set(), kacak=new Set(), sayi=new Map(), takma=new Map(), kok={m:new Map(),p:null,al:new Map()}, tumKapsam=[kok];
   (function dolas(n,ust,anahtar,ic){
     if(Array.isArray(n))return n.forEach(x=>dolas(x,ust,anahtar,ic));
     if(!n||typeof n.type!=='string')return;
@@ -37,13 +38,14 @@ function taintTara(kod){
       const alan=ust&&ust.type==='MemberExpression'&&anahtar==='object'&&!ust.computed;
       if(!alan&&!(ust&&ust.type==='VariableDeclarator'&&anahtar==='id'))kacak.add(n.name);
     }
+    if(n.type==='AssignmentExpression'&&n.operator==='='&&n.left.type==='Identifier'&&n.right.type==='Identifier'&&/^(eval|Function)$/.test(n.right.name))takma.set(n.left.name,n.right.name);
     for(const k in n)if(k!=='loc')dolas(n[k],n,k,ic||/Function/.test(n.type));
   })(ast);
-  function cagir(fn,args){
+  function cagir(fn,args,alici){
     const n=fn.n;
     if(yigin.has(n)||yigin.size>8)return V(...args);
     yigin.add(n);cagrilan.add(n);
-    const s={m:new Map(),p:fn.s,r:V()};
+    const s={m:new Map(),p:fn.s,r:V(),al:new Map()};tumKapsam.push(s);if(alici&&alici.t.size)koy(s,'this',{t:alici.t,f:new Set()});
     n.params.forEach((p,i)=>{
       const v=p.type==='RestElement'?V(...args.slice(i)):args[i]||V();
       const q=p.type==='RestElement'?p.argument:p;
@@ -58,20 +60,21 @@ function taintTara(kod){
     switch(n.type){
     case 'Identifier':{const h=bul(s,n.name);return h?V(h):n.name==='location'?S('location'):V()}
     case 'Program':case 'BlockStatement':case 'StaticBlock':{
-      const b=n.type==='Program'?s:{m:new Map(),p:s,r:s.r};
-      n.body.forEach(x=>{const d=x.declaration||x;if(d.type==='FunctionDeclaration'&&d.id)koy(b,d.id.name,{t:new Set(),f:new Set([fnYap(d,b)])})});
+      const b=n.type==='Program'?s:{m:new Map(),p:s,r:s.r,al:new Map()};if(n.type!=='Program')tumKapsam.push(b);
+      n.body.forEach(x=>{const d=x.declaration||x;if(d.type==='FunctionDeclaration'&&d.id)koy(b,d.id.name,{t:new Set(),f:new Set([fnYap(d,b)])});if(d.type==='ClassDeclaration'&&d.id)koy(b,d.id.name,classDeger(d,b))});
       n.body.forEach(x=>{
         const e=x.type==='ExpressionStatement'&&x.expression;
         if(e&&e.type==='AssignmentExpression'&&e.operator==='='&&e.left.type==='Identifier'&&b.m.has(e.left.name)&&!kapanan.has(e.left.name)){
           const v=gez(e.right,b);b.m.set(e.left.name,iz(v,e.left.name));
         } else gez(x,b)});return V()}
-    case 'FunctionDeclaration':return V();
-    case 'ThisExpression':return V(kok.m.get('this'));
+    case 'FunctionDeclaration':case 'ClassDeclaration':return V();
+    case 'ThisExpression':return V(bul(s,'this')||kok.m.get('this'));
     case 'FunctionExpression':case 'ArrowFunctionExpression':return {t:new Set(),f:new Set([fnYap(n,s)])};
     case 'VariableDeclaration':n.declarations.forEach(d=>{
       const v=gez(d.init,s);
       if(d.id.type==='Identifier'){
         koy(s,d.id.name,v);
+        if(s.al&&d.init&&d.init.type==='Identifier')s.al.set(d.id.name,d.init.name);
         const o=d.init, ad=d.id.name;
         if(o&&o.type==='ObjectExpression'&&sayi.get(ad)===1&&!kacak.has(ad)&&!JSON.stringify(o).includes('ThisExpression')&&o.properties.every(p=>p.type==='Property'&&!p.computed&&p.kind==='init'))
           o.properties.forEach(p=>koy(s,ad+'.'+(p.key.name||p.key.value),gez(p.value,s)));
@@ -86,27 +89,30 @@ function taintTara(kod){
     case 'MemberExpression':{
       const y=yol(n).replace(/^(window|self)\.(?=location|document)/,'');
       const k=/^(location(\.(hash|search|href|pathname))?|(document\.)?location\.(hash|search|href|pathname)|document\.(URL|cookie|referrer|documentURI)|window\.name|(e|ev|event|evt|msg|message)\.data)$/;
-      if(!n.computed&&n.object.type==='Identifier'){const h=bul(s,n.object.name+'.'+n.property.name);if(h)return V(h)}
+      if(!n.computed&&n.object.type==='Identifier'){const nm=n.object.name,pr=n.property.name;let h=bul(s,nm+'.'+pr);if(!h){const kn=kanon(s,nm);if(kn!==nm)h=bul(s,kn+'.'+pr)}if(h)return V(h)}
       const v=V(gez(n.object,s),n.computed?gez(n.property,s):null);
       if(!n.computed&&n.property.name==='length')return V();
       return k.test(y)?V(v,S(y)):v}
     case 'AssignmentExpression':{
       const v=gez(n.right,s), l=n.left;
+      if(l.type==='Identifier'&&n.right.type==='Identifier'&&/^(eval|Function)$/.test(n.right.name))takma.set(l.name,n.right.name);
       if(l.type==='MemberExpression'){
         const y=yol(l), son=y.split('.').pop();
         if(/^(innerHTML|outerHTML|srcdoc)$/.test(son))sink(n,son,v);
         if(/(^|\.)location(\.href)?$/.test(y))sink(n,'yonlendirme',v);
       } else if(l.name==='location')sink(n,'yonlendirme',v);
-      if(l.type==='MemberExpression'&&!l.computed&&l.object.type==='Identifier'){const h=bul(s,l.object.name+'.'+l.property.name);if(h){kat(h,v);return v}}
+      if(l.type==='MemberExpression'&&!l.computed&&l.object.type==='Identifier'){const nm=l.object.name,pr=l.property.name,kn=kanon(s,nm);let h=bul(s,nm+'.'+pr);if(!h&&kn!==nm)h=bul(s,kn+'.'+pr);if(h){kat(h,v);return v}if(kn!==nm){koy(s,kn+'.'+pr,v);koy(s,nm,v);koy(s,kn,v);return v}}
       yaz(l,s,v);return v}
     case 'CallExpression':case 'NewExpression':{
       let y=yol(n.callee).replace(/^(window|self)\./,'');
+      if(n.callee.type==='SequenceExpression'&&n.callee.expressions.length)y=yol(n.callee.expressions[n.callee.expressions.length-1]).replace(/^(window|self)\./,'');
       if(takma.has(y))y=takma.get(y);
       const c=gez(n.callee,s), a=n.arguments.map(x=>gez(x,s));
       if(/^(document\.write(ln)?|eval|Function)$/.test(y))sink(n,y,V(...a));
       if(/^(document[.]write(ln)?|eval|Function)[.]call$/.test(y))sink(n,y.slice(0,-5),V(...a.slice(1)));
       if(/^(setTimeout|setInterval|location\.(assign|replace))$/.test(y))sink(n,y,a[0]);
       if(/(^|\.)insertAdjacentHTML$/.test(y))sink(n,'insertAdjacentHTML',a[1]);
+      if(/\.setAttribute$/.test(y)&&n.arguments[0]&&n.arguments[0].type==='Literal'&&/^(srcdoc|href|src)$/i.test(String(n.arguments[0].value)))sink(n,'setAttribute('+String(n.arguments[0].value)+')',a[1]);
       if(/^(encodeURIComponent|parseInt|parseFloat|Number|Boolean|Math[.][a-z]+)$/.test(y))return V();
       if(/[.]replace(All)?$/.test(y)){
         const x=n.arguments[0], z=n.arguments[1];
@@ -115,7 +121,7 @@ function taintTara(kod){
       }
       if(!c.f.size&&/^(DOMPurify[.]sanitize|sanitizeHtml|filterXSS|xss|he[.](encode|escape)|_[.]escape|validator[.]escape|escapeHtml)$/.test(y))return y.startsWith('DOMPurify')||guven.add(y),{t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
       if(/^(localStorage|sessionStorage)\.getItem$/.test(y))return S(y);
-      if(c.f.size)return V(...[...c.f].map(f=>cagir(f,a)));
+      if(c.f.size){const alici=n.callee.type==='MemberExpression'?V(gez(n.callee.object,s)):(n.type==='NewExpression'?V(c):null);return V(...[...c.f].map(f=>cagir(f,a,alici)));}
       const veri=V(c,...a);
       const geri=a.flatMap(x=>[...x.f]).map(f=>cagir(f,f.n.params.map(()=>({t:veri.t,f:new Set()}))));
       if(n.callee.type==='MemberExpression')yaz(n.callee.object,s,{t:V(...a).t,f:new Set()});
@@ -131,9 +137,11 @@ function taintTara(kod){
   }
   const fonk=new Map();
   function fnYap(n,s){if(!fonk.has(n))fonk.set(n,{n,s});return fonk.get(n)}
+  function classDeger(d,s){const q=[];(d.body&&d.body.body||[]).forEach(m=>{if(m.type==='PropertyDefinition'&&m.value)q.push(gez(m.value,s));else if(m.type==='MethodDefinition'&&m.value&&/Function/.test(m.value.type))q.push({t:new Set(),f:new Set([fnYap(m.value,s)])})});return V(...q)}
   gez(ast,kok);guven.clear();gez(ast,kok);
   const bos=[...fonk.values()].filter(f=>!cagrilan.has(f.n));
-  bos.forEach(f=>cagir(f,[]));bos.forEach(f=>cagir(f,[]));
+  const aliciBul=f=>{for(const sc of tumKapsam)for(const h of sc.m.values())if(h&&h.f&&h.f.has(f))return V(h);return null};
+  bos.forEach(f=>cagir(f,[],aliciBul(f)));bos.forEach(f=>cagir(f,[],aliciBul(f)));
   return {guven:[...guven],bulgu:[...bulgu.values()],kesildi:adim>300000};
 }
 if(typeof module!=='undefined')module.exports=taintTara;
