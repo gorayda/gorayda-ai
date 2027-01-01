@@ -8,10 +8,11 @@ function taintTara(kod){
   const S=ad=>({t:new Set([ad]),f:new Set()});
   const kat=(h,v)=>{v.t.forEach(x=>h.t.add(x));v.f.forEach(x=>h.f.add(x))};
   const bul=(s,ad)=>{for(;s;s=s.p)if(s.m.has(ad))return s.m.get(ad)};
-  const koy=(s,ad,v)=>{if(!s.m.has(ad))s.m.set(ad,V());kat(s.m.get(ad),v)};
+  const iz=(v,ad)=>({t:new Set([...v.t].map(x=>{const z=x.split(' → ');return z.includes(ad)||z.length>8?x:x+' → '+ad}).slice(0,20)),f:v.f});
+  const koy=(s,ad,v)=>{if(!s.m.has(ad))s.m.set(ad,V());kat(s.m.get(ad),iz(v,ad))};
   const yaz=(n,s,v)=>{
     if(!n)return;
-    if(n.type==='Identifier'){const h=bul(s,n.name);h?kat(h,v):koy(s,n.name,v)}
+    if(n.type==='Identifier'){const h=bul(s,n.name);h?kat(h,iz(v,n.name)):koy(s,n.name,v)}
     else if(n.type==='MemberExpression')yaz(n.object,s,v);
     else if(n.type==='AssignmentPattern')yaz(n.left,s,V(v,gez(n.right,s)));
     else if(n.type==='RestElement')yaz(n.argument,s,v);
@@ -20,7 +21,7 @@ function taintTara(kod){
   };
   const sabit=n=>n.type==='Literal'?String(n.value):n.type==='BinaryExpression'&&n.operator==='+'?sabit(n.left)+sabit(n.right):'?';
   const yol=n=>n.type==='Identifier'?n.name:n.type==='MemberExpression'?yol(n.object)+'.'+(n.computed?sabit(n.property):n.property.name):n.type==='ChainExpression'?yol(n.expression):'?';
-  const sink=(n,ad,v)=>{if(v&&v.t.size)bulgu.set(n.loc.start.line+ad,{line:n.loc.start.line,ad,src:[...v.t].join(', ')})};
+  const sink=(n,ad,v)=>{if(v&&v.t.size)bulgu.set(n.loc.start.line+ad,{line:n.loc.start.line,ad,src:[...v.t].filter(x=>!(/^location( →|$)/.test(x)&&[...v.t].some(y=>y.startsWith('location.')))).join(' | ')})};
   function cagir(fn,args){
     const n=fn.n;
     if(yigin.has(n)||yigin.size>8)return V(...args);
