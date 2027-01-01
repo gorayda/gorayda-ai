@@ -51,6 +51,7 @@ select{font:13px monospace;background:#100;color:#f88;border:1px solid #900;bord
 <option value="32">32 bayt/satır</option>
 </select>
 </div>
+<div class="v">Dosya seç: <input type="file" id="dosya"> <span id="dosyabilgi"></span></div>
 <div id="sonuc"></div>
 
 <script>
@@ -268,5 +269,6 @@ function analiz(){
 $('coz').onclick=analiz;
 $('temizle').onclick=()=>{$('gir').value='';$('sonuc').innerHTML='';BAYT=null;};
 </script>
+<script src="ikili-dosya.js"></script>
 </body>
 </html>
