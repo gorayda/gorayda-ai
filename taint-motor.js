@@ -121,6 +121,8 @@ function taintTara(kod){
       }
       if(!c.f.size&&/^(DOMPurify[.]sanitize|sanitizeHtml|filterXSS|xss|he[.](encode|escape)|_[.]escape|validator[.]escape|escapeHtml)$/.test(y))return y.startsWith('DOMPurify')||guven.add(y),{t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
       if(/^(localStorage|sessionStorage)\.getItem$/.test(y))return S(y);
+      if(y==='fetch')return S('fetch');
+      if(/(^|\.)addEventListener$/.test(y)&&n.arguments[0]&&n.arguments[0].value==='message'&&a[1])a[1].f.forEach(f=>cagir(f,[S('message')]));
       if(c.f.size){const alici=n.callee.type==='MemberExpression'?V(gez(n.callee.object,s)):(n.type==='NewExpression'?V(c):null);return V(...[...c.f].map(f=>cagir(f,a,alici)));}
       const veri=V(c,...a);
       const geri=a.flatMap(x=>[...x.f]).map(f=>cagir(f,f.n.params.map(()=>({t:veri.t,f:new Set()}))));
@@ -152,7 +154,7 @@ if(typeof document!=='undefined'){
     let h;
     try{
       const r=taintTara(document.getElementById('gir').value+(window.EK||''));
-      h=r.bulgu.map(b=>'<div class="uyari yuksek">Satir '+b.line+': '+e(b.src)+' → '+e(b.ad)+'</div>').join('')
+      h=r.bulgu.map(b=>'<div class="uyari yuksek">Satir '+b.line+': '+e(b.src)+' → '+e(b.ad)+'<br>Oneri: '+(/HTML|srcdoc/.test(b.ad)?'textContent kullan ya da DOMPurify.sanitize ile temizle':/eval|Function|set(Timeout|Interval)/.test(b.ad)?'metni kod olarak calistirma, JSON.parse kullan':/write/.test(b.ad)?'document.write yerine textContent kullan':'adresi izinli listeyle kontrol et')+'</div>').join('')
         ||'<div class="uyari dusuk">Akis bulunamadi (guvenli demek degil)</div>';
       if(r.guven.length)h+='<div class="uyari orta">'+e(r.guven.join(', '))+': adina guvenildi, ici gorulmedi</div>';
       if(r.kesildi)h+='<div class="uyari orta">Kod cok buyuk, analiz yarim</div>';

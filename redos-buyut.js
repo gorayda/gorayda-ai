@@ -51,3 +51,36 @@ simule=function(){
 };
 $('run').onclick=simule;
 simule();
+
+function regexBul(kod){
+  let ast;const o={ecmaVersion:'latest',locations:true};
+  try{ast=acorn.parse(kod,o)}catch(e){ast=acorn.parse(kod,{...o,sourceType:'module'})}
+  const out=[];
+  (function gez(n){
+    if(Array.isArray(n))return n.forEach(gez);
+    if(!n||typeof n.type!=='string')return;
+    const ekle=p=>out.push({satir:n.loc.start.line,p});
+    if(n.regex)ekle(n.regex.pattern);
+    const a=n.arguments&&n.arguments[0];
+    if(a&&n.callee.name==='RegExp'&&typeof a.value==='string')ekle(a.value);
+    for(const k in n)if(k!=='loc')gez(n[k]);
+  })(ast);
+  return out;
+}
+if(typeof document!=='undefined'&&document.createElement){
+  const k=document.createElement('div');
+  if($('sonuc').before){
+    k.innerHTML='<textarea id="tkod" rows="5" style="width:100%" placeholder="JS kodu yapistir"></textarea><button id="tara">Koddaki regexleri tara</button><div id="tsonuc"></div>';
+    $('sonuc').before(k);
+    $('tara').onclick=()=>{
+      const S=$('tsonuc');S.textContent='';
+      const yaz=(tip,m)=>{const e=document.createElement(tip);e.textContent=m;S.appendChild(e);return e};
+      let l;try{l=regexBul($('tkod').value)}catch(e){yaz('div','Kod okunamadi: '+e.message);return}
+      if(!l.length)yaz('div','Regex bulunamadi');
+      l.forEach(x=>{
+        let u;try{u=tehlikeAnaliz(parse(x.p))}catch(e){u=['okunamadi: '+e.message]}
+        yaz('button','Satir '+x.satir+': /'+x.p+'/ : '+(u.join(', ')||'statik uyari yok')).onclick=()=>{$('pat').value=x.p;$('pat').scrollIntoView()};
+      });
+    };
+  }
+}

@@ -124,15 +124,15 @@ function parse(pat){
           }
           while(i<pat.length&&peek()!=='>')i++;
           if(peek()==='>')next();
-          const g=parseAlt();
+          const no=++grup, g=parseAlt();
           if(next()!==')')throw new Error('kapanmamis named group');
-          return {t:'group',child:g};
+          return {t:'group',child:g,no};
         }
         return {t:'unsupported',why:'grup oneki ?'+(n||'')};
       }
-      const g=parseAlt();
+      const no=++grup, g=parseAlt();
       if(next()!==')')throw new Error('kapanmamis (');
-      return {t:'group',child:g};
+      return {t:'group',child:g,no};
     }
     if(c==='['){
       let cls='';let neg=false;
@@ -158,7 +158,7 @@ function parse(pat){
       if(e==='W')return {t:'negclass',src:'A-Za-z0-9_'};
       if(e==='S')return {t:'negclass',src:' \t\n\r'};
       if(e==='b'||e==='B')return {t:'boundary',kind:e};
-      if(/[0-9]/.test(e))return {t:'unsupported',why:'backreference'};
+      if(/[0-9]/.test(e))return e==='0'?{t:'unsupported',why:'escape 0'}:{t:'ref',no:+e};
       if(e==='u'||e==='x')return {t:'unsupported',why:'escape \\'+e};
       if(e==='p'||e==='P')return {t:'unsupported',why:'unicode property'};
       if(e==='k')return {t:'unsupported',why:'named backreference'};
@@ -406,6 +406,7 @@ document.querySelectorAll('[data-p]').forEach(b=>{
 });
 simule();
 </script>
+<script src="acorn.js"></script>
 <script src="redos-buyut.js"></script>
 </body>
 </html>
