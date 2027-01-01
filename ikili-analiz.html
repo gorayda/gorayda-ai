@@ -56,7 +56,7 @@ select{font:13px monospace;background:#100;color:#f88;border:1px solid #900;bord
 
 <script>
 const $=i=>document.getElementById(i);
-let BAYT=null, secA=-1, secB=-1;
+let BAYT=null, secA=-1, secB=-1, SAYFA=0, SON=null;
 
 function hexParse(s){
   s=s.replace(/0x/gi,'').replace(/[^0-9a-fA-F]/g,'');
@@ -160,7 +160,10 @@ function hexCiz(){
   const per=parseInt($('satir').value,10);
   const D=$('harita');if(!D)return;
   let h='';
-  for(let sat=0;sat<BAYT.length;sat+=per){
+  if(BAYT!==SON){SON=BAYT;SAYFA=0;}
+  const bas=SAYFA*4096, son=Math.min(BAYT.length,bas+4096);
+  if(BAYT.length>4096)h+='<div><button data-s="-1">◀</button> '+(SAYFA+1)+'/'+Math.ceil(BAYT.length/4096)+' <button data-s="1">▶</button></div>';
+  for(let sat=bas;sat<son;sat+=per){
     h+='<div class="ln"><span class="off">'+sat.toString(16).padStart(6,'0')+'</span><span class="bs">';
     for(let k=0;k<per;k++){
       const i=sat+k;
@@ -179,6 +182,8 @@ function hexCiz(){
     h+=asc.replace(/</g,'&lt;')+'</span></div>';
   }
   D.innerHTML=h;
+  D.querySelectorAll('[data-s]').forEach(el=>{el.onclick=()=>{
+    SAYFA=Math.max(0,Math.min(Math.ceil(BAYT.length/4096)-1,SAYFA+Number(el.dataset.s)));hexCiz();};});
   D.querySelectorAll('.b[data-i]').forEach(el=>{
     el.onclick=()=>{
       const i=parseInt(el.dataset.i,10);
