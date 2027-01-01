@@ -45,7 +45,7 @@ c.onpointerup=function(e){par.delete(e.pointerId);var q=yer(e),dokun=tut&&tut.yo
  var km_=KAM.filter(function(k){if(p.scale()<450||k[1]===null||d3.geoDistance([k[1],k[2]],orta)>1.57)return false;var a=p([k[1],k[2]]);return Math.hypot(a[0]-q[0],a[1]-q[1])<28})[0];
  if(km_){ac(km_);return}
  if(en){var o=en.properties,km=Math.round(d3.geoDistance(en.geometry.coordinates,[58.38,37.95])*6371);
-  b.textContent="M"+o.mag.toFixed(1)+" | "+o.place+" | "+new Date(o.time).toLocaleString("tr")+" | Aşkabat'a "+km+" km"}};
+  b.innerHTML="M"+o.mag.toFixed(1)+" | "+String(o.place).replace(/</g,"&lt;")+" | "+new Date(o.time).toLocaleString("tr")+" | Aşkabat'a "+km+" km"+' <a href="brifing.html?lat='+en.geometry.coordinates[1].toFixed(4)+'&lon='+en.geometry.coordinates[0].toFixed(4)+'" style="color:#ffb454;text-decoration:underline">Brifingi aç</a>'}};
 d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(function(w){kara=topojson.feature(w,w.objects.countries)}).catch(function(){b.textContent="Harita yüklenemedi"});
 function al(){d3.json("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson").then(function(j){dep=j.features;b.textContent="Son 24 saat: "+dep.length+" deprem. Sarı noktaya dokun."}).catch(function(){b.textContent="Deprem verisi alınamadı (VPN dene)"})}
 var KAM=[];
@@ -96,7 +96,7 @@ var sd=document.createElement("button");sd.textContent="🗺 Sokaklar";sd.onclic
 <div id="gap">
 <div class="ic">
 <div class="ust"><span>🛠 Araçlar</span><button id="gax">✕ Kapat</button></div>
-<div id="gal"></div>
+<input id="gaq" type="text" placeholder="Arac ara..." style="box-sizing:border-box;width:100%;font:13px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px;margin:6px 0"><div id="gal"></div>
 </div>
 </div>
 </div>
@@ -115,6 +115,7 @@ A.forEach(function(a){var x=document.createElement('a');x.href=a[1];x.textConten
 var b=document.getElementById('gab'),p=document.getElementById('gap'),x=document.getElementById('gax');
 b.onclick=function(){p.style.display='block';};
 x.onclick=function(){p.style.display='none';};
+var q=document.getElementById('gaq');if(q){q.oninput=function(){var qv=q.value.toLowerCase();L.querySelectorAll('a').forEach(function(a){a.style.display=a.textContent.toLowerCase().indexOf(qv)>=0?'':'none';});};}
 })();
 </script>
 <script>

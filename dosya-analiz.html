@@ -254,6 +254,64 @@ function pdfOku(d){
  }};
 }
 
+function peImports(d){
+ const pe=peOku(d);
+ if(!pe || pe.tip!=='Windows PE')return [];
+ const peOff=d[0x3C]|(d[0x3D]<<8)|(d[0x3E]<<16)|(d[0x3F]<<24);
+ const coffOff=peOff+4;
+ const numSections=d[coffOff+2]|(d[coffOff+3]<<8);
+ const optSize=d[coffOff+16]|(d[coffOff+17]<<8);
+ const optOff=coffOff+20;
+ const magic=d[optOff]|(d[optOff+1]<<8);
+ const is64=magic===0x20B;
+ const dataDirOff=optOff+(is64?112:96);
+ if(dataDirOff+12>d.length)return [];
+ const impRva=d[dataDirOff+8]|(d[dataDirOff+9]<<8)|(d[dataDirOff+10]<<16)|(d[dataDirOff+11]<<24);
+ if(!impRva)return [];
+ const secOff=optOff+optSize;
+ const sections=[];
+ for(let i=0;i<numSections&&i<96;i++){
+  const o=secOff+i*40;
+  if(o+40>d.length)break;
+  const vs=d[o+8]|(d[o+9]<<8)|(d[o+10]<<16)|(d[o+11]<<24);
+  const va=d[o+12]|(d[o+13]<<8)|(d[o+14]<<16)|(d[o+15]<<24);
+  const rawSize=d[o+16]|(d[o+17]<<8)|(d[o+18]<<16)|(d[o+19]<<24);
+  const raw=d[o+20]|(d[o+21]<<8)|(d[o+22]<<16)|(d[o+23]<<24);
+  sections.push({va,vs,raw,rawSize});
+ }
+ function rva2off(rva){
+  for(const s2 of sections){
+   const size=Math.max(s2.vs,s2.rawSize);
+   if(rva>=s2.va && rva<s2.va+size)return s2.raw+(rva-s2.va);
+  }
+  return -1;
+ }
+ const impOff=rva2off(impRva);
+ if(impOff<0)return [];
+ const imports=[];
+ for(let i=0;i<64;i++){
+  const o=impOff+i*20;
+  if(o+20>d.length)break;
+  const nameRva=d[o+12]|(d[o+13]<<8)|(d[o+14]<<16)|(d[o+15]<<24);
+  if(!nameRva)break;
+  const nameOff=rva2off(nameRva);
+  if(nameOff<0)continue;
+  const name=readAscii(d,nameOff,64);
+  if(name)imports.push(name);
+ }
+ return [...new Set(imports)];
+}
+function ooxmlTespit(zip){
+ if(!zip||!zip.dosyalar||!zip.dosyalar.length)return null;
+ const a=zip.dosyalar;
+ if(!a.includes('[Content_Types].xml'))return null;
+ const makro=a.some(x=>/vbaProject\.bin$/i.test(x));
+ let tur='?';
+ if(a.some(x=>/^word\/document\.xml$/.test(x)))tur='DOCX';
+ else if(a.some(x=>/^xl\/workbook\.xml$/.test(x)))tur='XLSX';
+ else if(a.some(x=>/^ppt\/presentation\.xml$/.test(x)))tur='PPTX';
+ return {tur,makro};
+}
 function riskHesapla(s){
  let sk=0;const neden=[];
  if(s.uyum.durum==='uyumsuz'){sk+=2;neden.push('Uzantı-içerik uyumsuz');}
@@ -265,6 +323,7 @@ function riskHesapla(s){
  if(nokta>=2){sk+=2;neden.push('Çoklu uzantı (çift uzantı riski)');}
  if(s.pe&&s.pe.tip==='Windows PE'){sk+=1;neden.push('Çalıştırılabilir PE');}
  if(s.elf){sk+=1;neden.push('Çalıştırılabilir ELF');}
+ if(s.ooxml&&s.ooxml.makro){sk+=4;neden.push('OOXML makro (vbaProject.bin)');}
  const seviye=sk>=4?'yuksek':sk>=2?'orta':'dusuk';
  return {sk,seviye,neden};
 }
@@ -290,6 +349,8 @@ async function analiz(file){
  const elf=elfOku(d);
  const pdf=pdfOku(d);
  const s={ad:file.name,boyut:file.size,mime:file.type||'(yok)',tur:tur.ad,guven:tur.guven,uyum,entropi:ent,exif:ex,zip,pe,elf,pdf,md5:md5h,sha1,sha256,sha512,strings:strs,ilkBaytlar:hx(d,16)};
+ s.ooxml=ooxmlTespit(s.zip);
+ s.peImp=(s.pe&&s.pe.tip==='Windows PE')?peImports(d):[];
  s.risk=riskHesapla(s);
  sonVeri=s;sonStrings=strs;
  ciz(s);
@@ -339,6 +400,8 @@ function ciz(s){
 
  let yapi='';
  if(s.pe)yapi+=S('PE',s.pe.tip+(s.pe.mimari?' · '+s.pe.mimari:'')+(s.pe.bolum?' · '+s.pe.bolum+' bölüm':''));
+ if(s.peImp&&s.peImp.length)yapi+=S('PE import',s.peImp.slice(0,20).join(', ')+(s.peImp.length>20?' ...':''));
+ if(s.ooxml)yapi+=S('OOXML',s.ooxml.tur+(s.ooxml.makro?' · MAKRO VAR (vbaProject.bin)':' · makro yok'));
  if(s.elf)yapi+=S('ELF',s.elf.tip+' · '+s.elf.sinif+' · '+s.elf.endian+' · '+s.elf.turu);
  if(s.pdf){
   yapi+=S('PDF sürüm',s.pdf.surum);

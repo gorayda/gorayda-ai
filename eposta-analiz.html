@@ -128,6 +128,47 @@ function urlBul(ham){
  return {tum:bulunan,supheli};
 }
 
+function htmlAnaliz(ham){
+ const out={gizliLink:[],piksel:[],gizliMetin:[],form:[],refresh:null,js:[]};
+ if(!ham||!/<[a-z]/i.test(ham))return out;
+ const gizliBlokRe=/<(?:div|span|p|a|td|font)[^>]*style="[^"]*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|opacity\s*:\s*0)[^"]*"[^>]*>[\s\S]{0,400}?<\/\w+>/gi;
+ let m;
+ while((m=gizliBlokRe.exec(ham))!==null){
+  const blok=m[0];
+  const text=blok.replace(/<[^>]+>/g,'').trim().slice(0,120);
+  const links=[...blok.matchAll(/href="([^"]+)"/gi)].map(x=>x[1]);
+  if(links.length)links.forEach(l=>out.gizliLink.push(l));
+  if(text)out.gizliMetin.push(text);
+  if(out.gizliLink.length>50)break;
+ }
+ const imgRe=/<img[^>]*>/gi;
+ while((m=imgRe.exec(ham))!==null){
+  const tag=m[0];
+  const w=(tag.match(/width="?(\d+)/i)||[])[1];
+  const h=(tag.match(/height="?(\d+)/i)||[])[1];
+  const style=(tag.match(/style="([^"]*)"/i)||[])[1]||'';
+  const sw=(style.match(/width\s*:\s*(\d+)px/)||[])[1];
+  const sh=(style.match(/height\s*:\s*(\d+)px/)||[])[1];
+  const src=(tag.match(/src="([^"]+)"/i)||[])[1]||'';
+  if((w==='1'||sw==='1')&&(h==='1'||sh==='1'))out.piksel.push(src||'(src yok)');
+ }
+ const formRe=/<form[^>]*>/gi;
+ while((m=formRe.exec(ham))!==null){
+  const action=(m[0].match(/action="([^"]*)"/i)||[])[1]||'(yok)';
+  const method=(m[0].match(/method="([^"]*)"/i)||[])[1]||'get';
+  out.form.push({action,method});
+ }
+ const mr=ham.match(/<meta[^>]*http-equiv=["']?refresh["']?[^>]*>/i);
+ if(mr){
+  const u=(mr[0].match(/url=([^"'>\s]+)/i)||[])[1]||'';
+  out.refresh=u;
+ }
+ const jsRe=/href="\s*javascript:([^"]*)"/gi;
+ while((m=jsRe.exec(ham))!==null){
+  out.js.push(m[1].slice(0,120));
+ }
+ return out;
+}
 function riskHesapla(v){
  let sk=0;const neden=[];
  if(v.auth.spf&&v.auth.spf!=='pass'){sk+=2;neden.push('SPF '+v.auth.spf);}
@@ -140,6 +181,7 @@ function riskHesapla(v){
  if(v.cevaplaFarkli){sk+=2;neden.push('Reply-To farklı alan adı');}
  if(v.url.supheli.length){sk+=1;neden.push(v.url.supheli.length+' şüpheli URL');}
  if(v.received.length>=6){sk+=1;neden.push('Uzun yönlendirme zinciri ('+v.received.length+')');}
+ if(v.html){if(v.html.gizliLink.length){sk+=2;neden.push(v.html.gizliLink.length+' gizli link');} if(v.html.piksel.length){sk+=1;neden.push(v.html.piksel.length+' tracking piksel');} if(v.html.form.length){sk+=2;neden.push(v.html.form.length+' form');} if(v.html.refresh){sk+=1;neden.push('meta refresh');} if(v.html.js.length){sk+=2;neden.push(v.html.js.length+' javascript: link');} if(v.html.gizliMetin.length){sk+=1;neden.push(v.html.gizliMetin.length+' gizli metin');}}
  const seviye=sk>=5?'yuksek':sk>=2?'orta':'dusuk';
  return {sk,seviye,neden};
 }
@@ -174,7 +216,8 @@ function analizEt(){
  const ekM=ct.match(/filename="?([^";]+)"?/gi);
  if(ekM)ekM.forEach(x=>ekler.push(x.replace(/filename="?/i,'').replace(/"$/,'')));
 
- const v={auth,received,url,ekler,uyumsuzluk,cevaplaFarkli};
+ const html=htmlAnaliz(govde);
+ const v={auth,received,url,ekler,uyumsuzluk,cevaplaFarkli,html};
  v.risk=riskHesapla(v);
 
  D.innerHTML='';
@@ -229,7 +272,17 @@ function analizEt(){
   K('URL\'ler',h);
  }
 
- if(govde.trim()){
+ if(v.html&&(v.html.gizliLink.length||v.html.piksel.length||v.html.gizliMetin.length||v.html.form.length||v.html.refresh||v.html.js.length)){
+  let h='';
+  if(v.html.gizliLink.length)h+='<div class="v">Gizli link ('+v.html.gizliLink.length+')</div><div class="liste">'+v.html.gizliLink.slice(0,20).map(x=>x.replace(/</g,'&lt;')).join('\n')+'</div>';
+  if(v.html.gizliMetin.length)h+='<div class="v">Gizli metin ('+v.html.gizliMetin.length+')</div><div class="liste">'+v.html.gizliMetin.slice(0,20).map(x=>x.replace(/</g,'&lt;')).join('\n')+'</div>';
+  if(v.html.piksel.length)h+='<div class="v">1px tracking piksel ('+v.html.piksel.length+')</div><div class="liste">'+v.html.piksel.slice(0,20).map(x=>x.replace(/</g,'&lt;')).join('\n')+'</div>';
+  if(v.html.form.length)h+='<div class="v">Form ('+v.html.form.length+')</div><div class="liste">'+v.html.form.map(f=>f.method.toUpperCase()+' '+f.action.replace(/</g,'&lt;')).join('\n')+'</div>';
+  if(v.html.refresh)h+='<div class="v">Meta refresh</div><div class="liste">'+v.html.refresh.replace(/</g,'&lt;')+'</div>';
+  if(v.html.js.length)h+='<div class="v">javascript: link ('+v.html.js.length+')</div><div class="liste">'+v.html.js.slice(0,20).map(x=>x.replace(/</g,'&lt;')).join('\n')+'</div>';
+  K('HTML Govde Incelemesi',h);
+ }
+  if(govde.trim()){
   const oz=govde.replace(/\s+/g,' ').trim().slice(0,400);
   K('Gövde özeti','<div class="v">'+oz.replace(/</g,'&lt;')+'</div>');
  }

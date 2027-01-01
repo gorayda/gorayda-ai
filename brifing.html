@@ -166,6 +166,16 @@ async function llmCagir(prov,key,prompt){
 }
 
 harita.on('click',e=>brifingYap(e.latlng.lat,e.latlng.lng));
+function urlBrifing(){
+ const m=location.search.match(/[?&]lat=([^&]+)/);
+ const n=location.search.match(/[?&]lon=([^&]+)/);
+ if(!m||!n)return;
+ const la=parseFloat(m[1]),lo=parseFloat(n[1]);
+ if(isNaN(la)||isNaN(lo))return;
+ harita.setView([la,lo],6);
+ brifingYap(la,lo);
+}
+urlBrifing();
 </script>
 <script src="arkaplan.js"></script></body>
 </html>
