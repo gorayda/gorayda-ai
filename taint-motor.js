@@ -3,7 +3,7 @@ function taintTara(kod){
   const o={ecmaVersion:'latest',locations:true};
   let ast;
   try{ast=A.parse(kod,o)}catch(e){ast=A.parse(kod,{...o,sourceType:'module'})}
-  const bulgu=new Map(), yigin=new Set(), cagrilan=new Set(); let adim=0;
+  const guven=new Set(), bulgu=new Map(), yigin=new Set(), cagrilan=new Set(); let adim=0;
   const V=(...a)=>({t:new Set(a.flatMap(x=>x?[...x.t]:[])),f:new Set(a.flatMap(x=>x?[...x.f]:[]))});
   const S=ad=>({t:new Set([ad]),f:new Set()});
   const kat=(h,v)=>{v.t.forEach(x=>h.t.add(x));v.f.forEach(x=>h.f.add(x))};
@@ -76,7 +76,12 @@ function taintTara(kod){
       if(/^(setTimeout|setInterval|location\.(assign|replace))$/.test(y))sink(n,y,a[0]);
       if(/(^|\.)insertAdjacentHTML$/.test(y))sink(n,'insertAdjacentHTML',a[1]);
       if(/^(encodeURIComponent|parseInt|parseFloat|Number|Boolean|Math[.][a-z]+)$/.test(y))return V();
-      if(!c.f.size&&/^(DOMPurify[.]sanitize|sanitizeHtml|filterXSS|xss|he[.](encode|escape)|_[.]escape|validator[.]escape|escapeHtml)$/.test(y))return {t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
+      if(/[.]replace(All)?$/.test(y)){
+        const x=n.arguments[0], z=n.arguments[1];
+        const kacis=x&&(x.regex?x.regex.flags.includes('g')&&/^(<|\[[^\]^]*<[^\]]*\])$/.test(x.regex.pattern):/All$/.test(y)&&x.value==='<');
+        if(kacis&&!(z&&String(z.value).includes('<')))return {t:new Set([...c.t].map(v=>v.startsWith('✓')?v:'✓'+v)),f:new Set()};
+      }
+      if(!c.f.size&&/^(DOMPurify[.]sanitize|sanitizeHtml|filterXSS|xss|he[.](encode|escape)|_[.]escape|validator[.]escape|escapeHtml)$/.test(y))return y.startsWith('DOMPurify')||guven.add(y),{t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
       if(/^(localStorage|sessionStorage)\.getItem$/.test(y))return S(y);
       if(c.f.size)return V(...[...c.f].map(f=>cagir(f,a)));
       const veri=V(c,...a);
@@ -94,9 +99,9 @@ function taintTara(kod){
   const fonk=new Map();
   function fnYap(n,s){if(!fonk.has(n))fonk.set(n,{n,s});return fonk.get(n)}
   const kok={m:new Map(),p:null};
-  gez(ast,kok);gez(ast,kok);
+  gez(ast,kok);guven.clear();gez(ast,kok);
   fonk.forEach(f=>{if(!cagrilan.has(f.n))cagir(f,[])});
-  return {bulgu:[...bulgu.values()],kesildi:adim>300000};
+  return {guven:[...guven],bulgu:[...bulgu.values()],kesildi:adim>300000};
 }
 if(typeof module!=='undefined')module.exports=taintTara;
 if(typeof document!=='undefined'){
@@ -105,12 +110,20 @@ if(typeof document!=='undefined'){
     const e=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
     let h;
     try{
-      const r=taintTara(document.getElementById('gir').value);
+      const r=taintTara(document.getElementById('gir').value+(window.EK||''));
       h=r.bulgu.map(b=>'<div class="uyari yuksek">Satir '+b.line+': '+e(b.src)+' → '+e(b.ad)+'</div>').join('')
         ||'<div class="uyari dusuk">Akis bulunamadi (guvenli demek degil)</div>';
+      if(r.guven.length)h+='<div class="uyari orta">'+e(r.guven.join(', '))+': adina guvenildi, ici gorulmedi</div>';
       if(r.kesildi)h+='<div class="uyari orta">Kod cok buyuk, analiz yarim</div>';
     }catch(x){h='<div class="uyari orta">Ayristirma hatasi: '+e(x.message)+'</div>'}
     D.innerHTML='<div class="kart">'+h+'<div class="v">Sinirlar: prototype, this, call/apply, eval icindeki kod tam izlenmez. Yanlis alarm verebilir.</div></div>';
   };
   document.getElementById('analiz').onclick=window.analizEt;
+  const dz=document.getElementById('ekdosya'), t=document.getElementById('temizle'), eski=t.onclick;
+  dz.onchange=async()=>{
+    const m=await Promise.all([...dz.files].map(f=>f.text()));
+    window.EK=m.map(x=>'\n;\n'+x.replace(/^#!.*/,'')).join('');
+    window.analizEt();
+  };
+  t.onclick=()=>{window.EK='';dz.value='';eski()};
 }
