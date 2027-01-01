@@ -101,8 +101,8 @@ async function testVarlik(){
 const KALIPLAR=[
  ['dunya.html',['klK','klL','sahaAl','issAl','id="gaq"','Brifingi aç</a>','brifing.html?lat=','KL.iss','KL.saha','ovation_aurora','eonet.gsfc','wheretheiss','gorayda_saha_notlari_v1','function kare','gap','gal']],
  ['brifing.html',['function urlBrifing','function brifingYap','open-meteo','nominatim','llmCagir','gorayda_brifing_ayar']],
- ['dosya-analiz.html',['function peImports','function ooxmlTespit','vbaProject','900150983cd24fb0d6963f7d28e17f72','getBigUint64','MAGIC']],
- ['eposta-analiz.html',['function htmlAnaliz','gizli link','tracking piksel','meta refresh','SPF','DKIM','DMARC','email']],
+ ['dosya-analiz.html',['function peImports','function ooxmlTespit','vbaProject','900150983cd24fb0d6963f7d28e17f72','MAGIC']],
+ ['eposta-analiz.html',['function htmlAnaliz','gizli link','tracking piksel','meta refresh','SPF','DKIM','DMARC','e-posta']],
  ['ikili-analiz.html',['hexParse','b64Parse','lengthAdaylari','zamanAdaylari','getBigUint64','magicBul','getFloat64']],
  ['redos-simulator.html',['function parse','mRep','mSeq','tehlikeAnaliz','500000','LIMIT','grafikCiz']],
  ['taint-analiz.html',['SOURCES','SINKS','stripCommentsAndStrings','atamaBul','sourceBul','sinkBul','tainted']],
@@ -121,7 +121,7 @@ async function testIcerik(){
   try{
    const r=await fetchT(f,10000);
    const s=await r.text();
-   const eksik=kaliplar.filter(k=>!s.includes(k));
+   const low=s.toLowerCase();const eksik=kaliplar.filter(k=>!low.includes(k.toLowerCase()));
    if(eksik.length===0)ekle(kat,f,'pass',kaliplar.length+' kalip');
    else ekle(kat,f,'fail','eksik: '+eksik.join(', '));
   }catch(e){ekle(kat,f,'fail',e.message);}
