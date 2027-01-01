@@ -21,7 +21,7 @@ function taintTara(kod){
   };
   const sabit=n=>n.type==='Literal'?String(n.value):n.type==='BinaryExpression'&&n.operator==='+'?sabit(n.left)+sabit(n.right):'?';
   const yol=n=>n.type==='Identifier'?n.name:n.type==='MemberExpression'?yol(n.object)+'.'+(n.computed?sabit(n.property):n.property.name):n.type==='ChainExpression'?yol(n.expression):'?';
-  const sink=(n,ad,v)=>{if(v&&v.t.size)bulgu.set(n.loc.start.line+ad,{line:n.loc.start.line,ad,src:[...v.t].filter(x=>!(/^location( →|$)/.test(x)&&[...v.t].some(y=>y.startsWith('location.')))).join(' | ')})};
+  const sink=(n,ad,v)=>{if(v){const html=/^(innerHTML|outerHTML|srcdoc|insertAdjacentHTML|document[.]write(ln)?)$/.test(ad);v={t:new Set([...v.t].filter(x=>!(html&&x.startsWith('✓'))).map(x=>x.replace(/^✓/,''))),f:v.f}}if(v&&v.t.size)bulgu.set(n.loc.start.line+ad,{line:n.loc.start.line,ad,src:[...v.t].filter(x=>!(/^location( →|$)/.test(x)&&[...v.t].some(y=>y.startsWith('location.')))).join(' | ')})};
   function cagir(fn,args){
     const n=fn.n;
     if(yigin.has(n)||yigin.size>8)return V(...args);
@@ -76,6 +76,7 @@ function taintTara(kod){
       if(/^(setTimeout|setInterval|location\.(assign|replace))$/.test(y))sink(n,y,a[0]);
       if(/(^|\.)insertAdjacentHTML$/.test(y))sink(n,'insertAdjacentHTML',a[1]);
       if(/^(encodeURIComponent|parseInt|parseFloat|Number)$/.test(y))return V();
+      if(/^DOMPurify[.]sanitize$/.test(y))return {t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
       if(/^(localStorage|sessionStorage)\.getItem$/.test(y))return S(y);
       if(c.f.size)return V(...[...c.f].map(f=>cagir(f,a)));
       const veri=V(c,...a);
