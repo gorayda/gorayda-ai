@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İkili Analiz | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:10px}
+h1{font-size:17px;color:#f55;margin:6px 0}
+a{color:#f88}
+textarea{box-sizing:border-box;width:100%;height:20vh;font:12px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px;resize:vertical}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px;margin:2px}
+button:active{background:#200}
+select{font:13px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:6px;padding:4px}
+.kart{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;color:#f88}
+.kart .bas{color:#f55;font-size:14px;font-weight:bold;border-bottom:1px solid #900;padding-bottom:4px;margin-bottom:6px}
+.satir{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dotted #300;gap:8px}
+.satir:last-child{border:0}
+.satir span:first-child{color:#c88}
+.satir span:last-child{color:#f88;font-weight:bold;text-align:right;word-break:break-all}
+.hex{background:#050000;border:1px solid #300;border-radius:6px;padding:6px;font-size:12px;overflow:auto;max-height:40vh;white-space:nowrap}
+.hex .ln{display:flex;gap:8px;padding:1px 0}
+.hex .off{color:#c88;min-width:60px}
+.hex .bs{display:flex;gap:2px}
+.hex .b{display:inline-block;width:22px;text-align:center;color:#f88;cursor:pointer;border-radius:3px}
+.hex .b:hover{background:#200}
+.hex .b.sel{background:#400;color:#fff}
+.hex .b.null{color:#555}
+.hex .b.asc{color:#ffb454}
+.hex .b.ctrl{color:#c88}
+.hex .b.high{color:#900}
+.hex .asc-col{color:#ffb454;margin-left:8px}
+.v{color:#c88;font-size:12px}
+.rozet{display:inline-block;padding:1px 5px;border-radius:4px;font-size:11px;margin:1px 3px 1px 0}
+.rozet.g{background:#100;color:#7f7;border:1px solid #060}
+.rozet.y{background:#200;color:#ffb454;border:1px solid #900}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>İkili Protokol Tersine Mühendisi</h1>
+<div class="v">Hex dump veya Base64 yapıştır. "hex:" / "base64:" öneki zorlar. Veri cihazdan çıkmaz.</div>
+
+<textarea id="gir" placeholder="48 65 6c 6c 6f ... veya SGVsbG8= ..."></textarea>
+<div>
+<button id="coz">Çöz ve Analiz Et</button>
+<button id="temizle">Temizle</button>
+<select id="satir">
+<option value="16">16 bayt/satır</option>
+<option value="8">8 bayt/satır</option>
+<option value="32">32 bayt/satır</option>
+</select>
+</div>
+<div id="sonuc"></div>
+
+<script>
+const $=i=>document.getElementById(i);
+let BAYT=null, secA=-1, secB=-1;
+
+function hexParse(s){
+  s=s.replace(/0x/gi,'').replace(/[^0-9a-fA-F]/g,'');
+  if(s.length%2)s=s.slice(0,-1);
+  const o=new Uint8Array(s.length/2);
+  for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);
+  return o;
+}
+function b64Parse(s){
+  const t=s.trim().replace(/\s+/g,'');
+  if(!/^[A-Za-z0-9+/=_-]+$/.test(t))return null;
+  let u=t.replace(/-/g,'+').replace(/_/g,'/');
+  while(u.length%4)u+='=';
+  try{
+    const bin=atob(u);
+    const o=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)o[i]=bin.charCodeAt(i);
+    return o;
+  }catch(e){return null;}
+}
+
+function girdiCoz(ham){
+  const t=ham.trim();
+  if(!t)return {hata:'Giriş boş'};
+  let mod=null, veri=t;
+  if(/^hex:/i.test(t)){mod='hex';veri=t.replace(/^hex:/i,'').trim();}
+  else if(/^base64:/i.test(t)){mod='b64';veri=t.replace(/^base64:/i,'').trim();}
+  if(mod==='hex'||mod===null){
+    const h=hexParse(veri);
+    if(h.length>0 && (mod==='hex'||/^[0-9a-fA-F\s,]+$/.test(veri)))return {bytes:h,mod:'hex'};
+  }
+  const b=b64Parse(veri);
+  if(b&&b.length>0)return {bytes:b,mod:'b64'};
+  const h=hexParse(veri);
+  if(h.length>0)return {bytes:h,mod:'hex'};
+  return {hata:'Ne hex ne base64 olarak çözülebildi'};
+}
+
+const MAGIC=[
+  ['PNG',d=>d.length>=8&&d[0]===0x89&&d[1]===0x50&&d[2]===0x4E&&d[3]===0x47],
+  ['JPEG',d=>d.length>=3&&d[0]===0xFF&&d[1]===0xD8&&d[2]===0xFF],
+  ['GIF',d=>d.length>=4&&d[0]===0x47&&d[1]===0x49&&d[2]===0x46&&d[3]===0x38],
+  ['PDF',d=>d.length>=4&&d[0]===0x25&&d[1]===0x50&&d[2]===0x44&&d[3]===0x46],
+  ['ZIP',d=>d.length>=4&&d[0]===0x50&&d[1]===0x4B&&(d[2]===0x03||d[2]===0x05||d[2]===0x07)],
+  ['GZIP',d=>d.length>=2&&d[0]===0x1F&&d[1]===0x8B],
+  ['7Z',d=>d.length>=6&&d[0]===0x37&&d[1]===0x7A&&d[2]===0xBC&&d[3]===0xAF&&d[4]===0x27&&d[5]===0x1C],
+  ['RAR',d=>d.length>=6&&d[0]===0x52&&d[1]===0x61&&d[2]===0x72&&d[3]===0x21],
+  ['ELF',d=>d.length>=4&&d[0]===0x7F&&d[1]===0x45&&d[2]===0x4C&&d[3]===0x46],
+  ['PE/MZ',d=>d.length>=2&&d[0]===0x4D&&d[1]===0x5A],
+  ['SQLite',d=>d.length>=15&&String.fromCharCode(...d.slice(0,15))==='SQLite format 3'],
+  ['WOFF',d=>d.length>=4&&d[0]===0x77&&d[1]===0x4F&&d[2]===0x46&&d[3]===0x46]
+];
+function magicBul(d){
+  for(const [ad,fn] of MAGIC)if(fn(d))return ad;
+  return null;
+}
+
+function yazdirilabilir(b){return b>=32&&b<127;}
+function sinif(b){if(b===0)return 'null';if(yazdirilabilir(b))return 'asc';if(b<32||b===127)return 'ctrl';return 'high';}
+
+function asciiBloklar(d){
+  const out=[];let bas=-1,cur='';
+  for(let i=0;i<d.length;i++){
+    if(yazdirilabilir(d[i])){if(bas<0)bas=i;cur+=String.fromCharCode(d[i]);}
+    else{if(cur.length>=4)out.push({bas,son:bas+cur.length,metin:cur});bas=-1;cur='';}
+  }
+  if(cur.length>=4)out.push({bas,son:bas+cur.length,metin:cur});
+  return out;
+}
+
+function lengthAdaylari(d){
+  const out=[];
+  for(let i=0;i+4<=d.length;i++){
+    const le=(d[i]|(d[i+1]<<8)|(d[i+2]<<16)|(d[i+3]<<24))>>>0;
+    const be=((d[i]<<24)|(d[i+1]<<16)|(d[i+2]<<8)|d[i+3])>>>0;
+    [['LE',le],['BE',be]].forEach(([end,v])=>{
+      if(v>=1&&v<=10000&&i+4+v<=d.length){
+        let yaz=0;for(let k=i+4;k<i+4+v;k++)if(yazdirilabilir(d[k]))yaz++;
+        if(yaz/v>=0.85)out.push({offset:i,endian:end,deger:v,aralik:(i+4)+'-'+(i+4+v-1)});
+      }
+    });
+  }
+  return out.slice(0,20);
+}
+
+function zamanAdaylari(d){
+  const out=[];
+  for(let i=0;i+4<=d.length;i++){
+    const le=(d[i]|(d[i+1]<<8)|(d[i+2]<<16)|(d[i+3]<<24))>>>0;
+    const be=((d[i]<<24)|(d[i+1]<<16)|(d[i+2]<<8)|d[i+3])>>>0;
+    [['LE',le],['BE',be]].forEach(([end,v])=>{
+      if(v>=946684800&&v<=1893456000)out.push({offset:i,endian:end,deger:v,tip:'unix saniye',tarih:new Date(v*1000).toISOString()});
+      else if(v>=946684800000&&v<=1893456000000)out.push({offset:i,endian:end,deger:v,tip:'unix ms',tarih:new Date(v).toISOString()});
+    });
+  }
+  return out.slice(0,10);
+}
+
+function hexCiz(){
+  if(!BAYT)return;
+  const per=parseInt($('satir').value,10);
+  const D=$('harita');if(!D)return;
+  let h='';
+  for(let sat=0;sat<BAYT.length;sat+=per){
+    h+='<div class="ln"><span class="off">'+sat.toString(16).padStart(6,'0')+'</span><span class="bs">';
+    for(let k=0;k<per;k++){
+      const i=sat+k;
+      if(i>=BAYT.length){h+='<span class="b" style="visibility:hidden">..</span>';continue;}
+      const b=BAYT[i];
+      const sel=(secA>=0&&secB>=0&&i>=Math.min(secA,secB)&&i<=Math.max(secA,secB))?' sel':'';
+      h+='<span class="b '+sinif(b)+sel+'" data-i="'+i+'">'+b.toString(16).padStart(2,'0')+'</span>';
+    }
+    h+='</span><span class="asc-col">';
+    let asc='';
+    for(let k=0;k<per;k++){
+      const i=sat+k;if(i>=BAYT.length)break;
+      const b=BAYT[i];
+      asc+=yazdirilabilir(b)?String.fromCharCode(b):'.';
+    }
+    h+=asc.replace(/</g,'&lt;')+'</span></div>';
+  }
+  D.innerHTML=h;
+  D.querySelectorAll('.b[data-i]').forEach(el=>{
+    el.onclick=()=>{
+      const i=parseInt(el.dataset.i,10);
+      if(secA<0||secB>=0){secA=i;secB=-1;}
+      else{secB=i;}
+      hexCiz();
+      secimYorumla();
+    };
+  });
+}
+
+function secimYorumla(){
+  const D=$('secim');if(!D)return;
+  if(secA<0){D.innerHTML='<div class="v">Bir bayta tıklayarak seçime başla, sonra bitiş baytına tıkla.</div>';return;}
+  if(secB<0){D.innerHTML='<div class="v">Başlangıç: offset '+secA+' (0x'+secA.toString(16)+') · şimdi bitiş baytına tıkla.</div>';return;}
+  const a=Math.min(secA,secB), b=Math.max(secA,secB), len=b-a+1;
+  const dv=new DataView(BAYT.buffer,BAYT.byteOffset+a,len);
+  let h='<div class="v">Aralık: '+a+'-'+b+' ('+len+' bayt)</div>';
+  h+='<div class="satir"><span>uint8</span><span>'+BAYT[a]+'</span></div>';
+  h+='<div class="satir"><span>int8</span><span>'+(BAYT[a]>127?BAYT[a]-256:BAYT[a])+'</span></div>';
+  if(len>=2){
+    h+='<div class="satir"><span>uint16 LE</span><span>'+dv.getUint16(0,true)+'</span></div>';
+    h+='<div class="satir"><span>uint16 BE</span><span>'+dv.getUint16(0,false)+'</span></div>';
+  }
+  if(len>=4){
+    h+='<div class="satir"><span>uint32 LE</span><span>'+dv.getUint32(0,true)+'</span></div>';
+    h+='<div class="satir"><span>uint32 BE</span><span>'+dv.getUint32(0,false)+'</span></div>';
+    h+='<div class="satir"><span>int32 LE</span><span>'+dv.getInt32(0,true)+'</span></div>';
+    h+='<div class="satir"><span>int32 BE</span><span>'+dv.getInt32(0,false)+'</span></div>';
+    const f=dv.getFloat32(0,true);
+    if(isFinite(f))h+='<div class="satir"><span>float32 LE</span><span>'+f+'</span></div>';
+    const le=dv.getUint32(0,true);
+    if(le>=946684800&&le<=1893456000)h+='<div class="satir"><span>olası unix saniye (LE)</span><span>'+new Date(le*1000).toISOString()+'</span></div>';
+  }
+  if(len>=8){
+    const le=Number(dv.getBigUint64(0,true));
+    h+='<div class="satir"><span>uint64 LE</span><span>'+le+'</span></div>';
+    const d8=dv.getFloat64(0,true);
+    if(isFinite(d8))h+='<div class="satir"><span>float64 LE</span><span>'+d8+'</span></div>';
+  }
+  let asc='';
+  for(let i=a;i<=b;i++)asc+=yazdirilabilir(BAYT[i])?String.fromCharCode(BAYT[i]):'.';
+  h+='<div class="satir"><span>ASCII</span><span>'+asc.replace(/</g,'&lt;')+'</span></div>';
+  D.innerHTML=h;
+}
+
+function analiz(){
+  const r=girdiCoz($('gir').value);
+  if(r.hata){$('sonuc').innerHTML='<div class="kart v">'+r.hata+'</div>';BAYT=null;return;}
+  BAYT=r.bytes;secA=-1;secB=-1;
+  const D=$('sonuc');
+  const mag=magicBul(BAYT);
+  const asc=asciiBloklar(BAYT);
+  const len=lengthAdaylari(BAYT);
+  const zam=zamanAdaylari(BAYT);
+  let h='';
+  h+='<div class="kart"><div class="bas">Özet</div>'+
+    '<div class="satir"><span>Mod</span><span>'+r.mod+'</span></div>'+
+    '<div class="satir"><span>Bayt</span><span>'+BAYT.length+'</span></div>'+
+    '<div class="satir"><span>Magic</span><span>'+(mag?'<span class="rozet g">'+mag+'</span>':'<span class="rozet y">tanınmadı</span>')+'</span></div>'+
+    '<div class="satir"><span>ASCII blok</span><span>'+asc.length+'</span></div>'+
+    '<div class="satir"><span>Length adayı</span><span>'+len.length+'</span></div>'+
+    '<div class="satir"><span>Zaman adayı</span><span>'+zam.length+'</span></div>'+
+  '</div>';
+  h+='<div class="kart"><div class="bas">Bayt Haritası</div><div id="harita" class="hex"></div></div>';
+  h+='<div class="kart"><div class="bas">Seçim Yorumu</div><div id="secim"></div></div>';
+  if(asc.length){
+    h+='<div class="kart"><div class="bas">ASCII Blokları ('+asc.length+')</div>';
+    asc.slice(0,40).forEach(x=>{h+='<div class="satir"><span>'+x.bas+'-'+x.son+'</span><span>'+x.metin.replace(/</g,'&lt;')+'</span></div>';});
+    h+='</div>';
+  }
+  if(len.length){
+    h+='<div class="kart"><div class="bas">Olası Length-Prefix ('+len.length+')</div>';
+    len.forEach(x=>{h+='<div class="satir"><span>offset '+x.offset+' ('+x.endian+')</span><span>değer '+x.deger+' → aralık '+x.aralik+'</span></div>';});
+    h+='</div>';
+  }
+  if(zam.length){
+    h+='<div class="kart"><div class="bas">Olası Zaman Damgaları ('+zam.length+')</div>';
+    zam.forEach(x=>{h+='<div class="satir"><span>offset '+x.offset+' ('+x.endian+')</span><span>'+x.deger+' · '+x.tip+' · '+x.tarih+'</span></div>';});
+    h+='</div>';
+  }
+  D.innerHTML=h;
+  hexCiz();
+  secimYorumla();
+  const sat=$('satir');if(sat)sat.onchange=hexCiz;
+}
+
+$('coz').onclick=analiz;
+$('temizle').onclick=()=>{$('gir').value='';$('sonuc').innerHTML='';BAYT=null;};
+</script>
+</body>
+</html>
