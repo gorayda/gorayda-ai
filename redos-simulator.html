@@ -99,16 +99,48 @@ function parse(pat){
     const c=next();
     if(c===undefined)throw new Error('beklenmedik son');
     if(c==='('){
-      let tip=null;if(peek()==='?'){next();tip=next();if(':=!'.indexOf(tip)<0)throw new Error('desteklenmeyen grup')}const no=tip===null?++grup:0;const g=parseAlt();
+      if(peek()==='?'){
+        next();
+        const n=peek();
+        if(n===':'){
+          next();
+          const g=parseAlt();
+          if(next()!==')')throw new Error('kapanmamis (?:');
+          return {t:'group',child:g};
+        }
+        if(n==='='||n==='!'){
+          next();
+          const g=parseAlt();
+          if(next()!==')')throw new Error('kapanmamis lookahead');
+          return {t:'look',kind:n==='='?'pos':'neg',child:g};
+        }
+        if(n==='<'){
+          next();
+          if(peek()==='='||peek()==='!'){
+            next();
+            while(i<pat.length&&peek()!==')')i++;
+            if(peek()===')')next();
+            return {t:'unsupported',why:'lookbehind'};
+          }
+          while(i<pat.length&&peek()!=='>')i++;
+          if(peek()==='>')next();
+          const g=parseAlt();
+          if(next()!==')')throw new Error('kapanmamis named group');
+          return {t:'group',child:g};
+        }
+        return {t:'unsupported',why:'grup oneki ?'+(n||'')};
+      }
+      const g=parseAlt();
       if(next()!==')')throw new Error('kapanmamis (');
-      return tip==='='||tip==='!'?{t:'look',neg:tip==='!',child:g}:{t:'group',child:g,no};
+      return {t:'group',child:g};
     }
     if(c==='['){
-      let cls='';
+      let cls='';let neg=false;
+      if(peek()==='^'){next();neg=true;}
       while(i<pat.length){
         const ch=next();
         if(ch==='\\'){cls+=ch+next();continue;}
-        if(ch===']')return cls[0]==='^'?{t:'negclass',src:cls.slice(1)}:{t:'class',src:cls};
+        if(ch===']')return neg?{t:'negclass',src:cls}:{t:'class',src:cls};
         cls+=ch;
       }
       throw new Error('kapanmamis [');
@@ -119,12 +151,17 @@ function parse(pat){
     if(c==='\\'){
       const e=next();
       if(e===undefined)throw new Error('kacis eksik');
-      if(e==='b'||e==='B')return {t:'anchor',v:e};if(e>='1'&&e<='9')return {t:'ref',no:+e};if(e==='d')return {t:'class',src:'0-9'};
+      if(e==='d')return {t:'class',src:'0-9'};
       if(e==='w')return {t:'class',src:'A-Za-z0-9_'};
-      if(e==='s')return {t:'class',src:' \\t\\n\\r'};
+      if(e==='s')return {t:'class',src:' \t\n\r'};
       if(e==='D')return {t:'negclass',src:'0-9'};
       if(e==='W')return {t:'negclass',src:'A-Za-z0-9_'};
-      if(e==='S')return {t:'negclass',src:' \\t\\n\\r'};
+      if(e==='S')return {t:'negclass',src:' \t\n\r'};
+      if(e==='b'||e==='B')return {t:'boundary',kind:e};
+      if(/[0-9]/.test(e))return {t:'unsupported',why:'backreference'};
+      if(e==='u'||e==='x')return {t:'unsupported',why:'escape \\'+e};
+      if(e==='p'||e==='P')return {t:'unsupported',why:'unicode property'};
+      if(e==='k')return {t:'unsupported',why:'named backreference'};
       return {t:'lit',c:e};
     }
     return {t:'lit',c};
@@ -144,6 +181,10 @@ function sinifMi(ch,src){
       if(e==='d'){if(ch>='0'&&ch<='9')return true;j+=2;continue;}
       if(e==='w'){if(/[A-Za-z0-9_]/.test(ch))return true;j+=2;continue;}
       if(e==='s'){if(/\s/.test(ch))return true;j+=2;continue;}
+      if(e==='t'){if(ch==='\t')return true;j+=2;continue;}
+      if(e==='n'){if(ch==='\n')return true;j+=2;continue;}
+      if(e==='r'){if(ch==='\r')return true;j+=2;continue;}
+      if(e==='f'){if(ch==='\f')return true;j+=2;continue;}
       if(ch===e)return true;
       j+=2;continue;
     }
@@ -177,6 +218,19 @@ function m(node, s, pos, k){
       return false;
     case 'group': if(!node.no)return m(node.child,s,pos,k); return m(node.child,s,pos,q=>{const o=CAP[node.no];CAP[node.no]=s.slice(pos,q);if(k(q))return true;CAP[node.no]=o;return false;}); case 'ref':{const x=CAP[node.no]||'';return s.startsWith(x,pos)?k(pos+x.length):false;} case 'look':{const v=m(node.child,s,pos,()=>true);return !PATLADI&&v!==node.neg?k(pos):false;}
     case 'rep': return mRep(node, s, pos, 0, k);
+    case 'look': {
+      const ic = m(node.child, s, pos, function(){return true;});
+      if(node.kind==='pos') return ic ? k(pos) : false;
+      return ic ? false : k(pos);
+    }
+    case 'boundary': {
+      const a = pos>0 ? /[A-Za-z0-9_]/.test(s[pos-1]) : false;
+      const b = pos<s.length ? /[A-Za-z0-9_]/.test(s[pos]) : false;
+      const sinir = a !== b;
+      if(node.kind==='b') return sinir ? k(pos) : false;
+      return sinir ? false : k(pos);
+    }
+    case 'unsupported': DESTEK_YOK.add(node.why); return false;
   }
   return false;
 }
@@ -216,7 +270,7 @@ function mRep(node, s, pos, cnt, k){
 }
 
 function esles(ast, s){
-  CAP=[]; ADIM=0; PATLADI=false; ORNEK=[]; T0=performance.now();
+  CAP=[]; ADIM=0; PATLADI=false; DESTEK_YOK=new Set(); ORNEK=[]; T0=performance.now();
   return m(ast, s, 0, p=>p===s.length);
 }
 
@@ -250,6 +304,7 @@ function tehlikeAnaliz(ast){
       }
       n.items.forEach(x=>yuru(x, icindeTekrar));
     }
+    else if(t==='unsupported'){uy.add('Desteklenmeyen yapi: '+n.why);}
   }
   yuru(ast, false);
   return [...uy];
@@ -329,6 +384,11 @@ function simule(){
 
   h+='<div class="kart"><div class="bas">Adim Grafigi</div><canvas id="gCanvas" width="600" height="200"></canvas><div class="v">Adim sayisi / zaman.</div></div>';
 
+  if(DESTEK_YOK.size){
+    h+='<div class="kart"><div class="bas">Desteklenmeyen Yapi</div>';
+    DESTEK_YOK.forEach(function(w){h+='<div class="v">- '+w+'</div>';});
+    h+='<div class="v">Bu desenlerde motor eksik; sonuc yaniltici olabilir.</div></div>';
+  }
   D.innerHTML=h;
   grafikCiz();
 }
