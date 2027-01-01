@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taint Analiz | Gorayda Dünya</title>
+<style>
+body{background:#050000;color:#f55;font:16px monospace;margin:0;padding:10px}
+h1{font-size:17px;color:#f55;margin:6px 0}
+a{color:#f88}
+textarea{box-sizing:border-box;width:100%;height:34vh;font:12px monospace;background:#100;color:#f88;border:1px solid #900;border-radius:8px;padding:8px;resize:vertical}
+button{padding:8px 12px;font:inherit;background:#140000;color:#f55;border:1px solid #900;border-radius:8px;margin:2px}
+button:active{background:#200}
+.kart{background:#0a0000;border:1px solid #900;border-radius:8px;padding:10px;margin:8px 0;font:13px monospace;color:#f88}
+.kart .bas{color:#f55;font-size:14px;font-weight:bold;border-bottom:1px solid #900;padding-bottom:4px;margin-bottom:6px}
+.satir{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dotted #300;gap:8px}
+.satir:last-child{border:0}
+.satir span:first-child{color:#c88}
+.satir span:last-child{color:#f88;font-weight:bold;text-align:right;word-break:break-all}
+.v{color:#c88;font-size:12px}
+.uyari{padding:6px 8px;border-radius:6px;margin:4px 0;font-size:12px}
+.uyari.dusuk{background:#100;color:#7f7;border:1px solid #060}
+.uyari.orta{background:#200;color:#ffb454;border:1px solid #900}
+.uyari.yuksek{background:#300;color:#fff;border:1px solid #f00;animation:yanip 1s infinite}
+@keyframes yanip{0%,100%{opacity:1}50%{opacity:.55}}
+.kod{background:#050000;border:1px solid #300;border-radius:6px;padding:0;font-size:12px;overflow:auto;max-height:50vh;white-space:pre;font-family:monospace}
+.kod .ln{display:flex;border-bottom:1px solid #100}
+.kod .ln .no{color:#c88;min-width:36px;padding:2px 6px;text-align:right;background:#080000;user-select:none}
+.kod .ln .tx{flex:1;padding:2px 6px;color:#f88;white-space:pre;overflow-x:auto}
+.kod .ln.src .tx{background:#003000;color:#7f7}
+.kod .ln.sink .tx{background:#300;color:#fff}
+.kod .ln.both .tx{background:#402000;color:#fff}
+.kod .ln.flow .tx{border-left:3px solid #f00;padding-left:3px}
+.akis{background:#050000;border:1px solid #300;border-radius:6px;padding:6px;font-size:12px;color:#f88;margin-top:6px}
+.akis .adim{display:inline-block;padding:2px 6px;background:#100;border:1px solid #900;border-radius:4px;margin:2px 4px 2px 0}
+.akis .adim.src{background:#003000;border-color:#060;color:#7f7}
+.akis .adim.sink{background:#300;border-color:#f00;color:#fff}
+.akis .adim.var{background:#140000;border-color:#900;color:#f88}
+.ok{color:#f55}
+</style>
+</head>
+<body>
+<a href="./dunya.html">← Dünya</a>
+<h1>Taint Akış Analizörü</h1>
+<div class="v">JS kodunu yapıştır. Kaynak (source) → değişken → tehlikeli çıkış (sink) hattını çıkarır. Veri cihazdan çıkmaz.</div>
+
+<textarea id="gir" placeholder="var x = location.hash;
+el.innerHTML = x;
+"></textarea>
+<div>
+<button id="analiz">Analiz Et</button>
+<button id="ornek1">Örnek: innerHTML</button>
+<button id="ornek2">Örnek: eval</button>
+<button id="ornek3">Örnek: URLSearchParams</button>
+<button id="temizle">Temizle</button>
+</div>
+<div id="sonuc"></div>
+
+<script>
+const $=i=>document.getElementById(i);
+
+const SOURCES=[
+  {ad:'location.hash', rx:/\blocation\s*\.\s*hash\b/},
+  {ad:'location.search', rx:/\blocation\s*\.\s*search\b/},
+  {ad:'location.href', rx:/\blocation\s*\.\s*href\b/},
+  {ad:'location.pathname', rx:/\blocation\s*\.\s*pathname\b/},
+  {ad:'location (genel)', rx:/\blocation\b(?!\s*\.)/},
+  {ad:'document.URL', rx:/\bdocument\s*\.\s*URL\b/},
+  {ad:'document.cookie', rx:/\bdocument\s*\.\s*cookie\b/},
+  {ad:'document.referrer', rx:/\bdocument\s*\.\s*referrer\b/},
+  {ad:'document.documentURI', rx:/\bdocument\s*\.\s*documentURI\b/},
+  {ad:'window.name', rx:/\bwindow\s*\.\s*name\b/},
+  {ad:'localStorage.getItem', rx:/\blocalStorage\s*\.\s*getItem\s*\(/},
+  {ad:'sessionStorage.getItem', rx:/\bsessionStorage\s*\.\s*getItem\s*\(/},
+  {ad:'URLSearchParams', rx:/\bnew\s+URLSearchParams\s*\(/},
+  {ad:'event.data', rx:/\b(?:e|ev|event|evt|msg|message)\s*\.\s*data\b/},
+  {ad:'postMessage data', rx:/\bpostMessage\s*\(/}
+];
+
+const SINKS=[
+  {ad:'innerHTML', rx:/\b(\w[\w$]*)\.innerHTML\s*=/},
+  {ad:'outerHTML', rx:/\b(\w[\w$]*)\.outerHTML\s*=/},
+  {ad:'document.write', rx:/\bdocument\s*\.\s*write(?:ln)?\s*\(/},
+  {ad:'eval', rx:/\beval\s*\(/},
+  {ad:'new Function', rx:/\bnew\s+Function\s*\(/},
+  {ad:'setTimeout(string)', rx:/\bsetTimeout\s*\(/},
+  {ad:'setInterval(string)', rx:/\bsetInterval\s*\(/},
+  {ad:'location.href= (yönlendirme)', rx:/\blocation\s*\.\s*href\s*=/},
+  {ad:'location.assign', rx:/\blocation\s*\.\s*assign\s*\(/},
+  {ad:'location.replace', rx:/\blocation\s*\.\s*replace\s*\(/},
+  {ad:'insertAdjacentHTML', rx:/\.insertAdjacentHTML\s*\(/},
+  {ad:'srcdoc', rx:/\.srcdoc\s*=/},
+  {ad:'javascript: URL', rx:/javascript\s*:/i}
+];
+
+function stripCommentsAndStrings(line){
+  let out='';
+  let i=0;
+  while(i<line.length){
+    if(line[i]==='/'&&line[i+1]==='/'){
+      while(i<line.length){out+=' ';i++;}
+      break;
+    }
+    if(line[i]==='/'&&line[i+1]==='*'){
+      const end=line.indexOf('*/',i+2);
+      if(end>=0){for(let k=i;k<=end+1;k++)out+=' ';i=end+2;continue;}
+      while(i<line.length){out+=' ';i++;}
+      break;
+    }
+    const ch=line[i];
+    if(ch==='"'||ch==="'"){
+      out+=ch;i++;
+      while(i<line.length&&line[i]!==ch){
+        if(line[i]==='\\'){out+='  ';i+=2;continue;}
+        out+=' ';i++;
+      }
+      if(i<line.length){out+=ch;i++;}
+      continue;
+    }
+    if(ch==='`'){
+      out+='`';i++;
+      while(i<line.length){
+        if(line[i]==='\\'){out+='  ';i+=2;continue;}
+        if(line[i]==='$'&&line[i+1]==='{'){
+          out+='${';i+=2;
+          let d=1;
+          while(i<line.length&&d>0){
+            if(line[i]==='{')d++;
+            else if(line[i]==='}')d--;
+            out+=line[i];i++;
+          }
+          continue;
+        }
+        if(line[i]==='`'){out+='`';i++;break;}
+        out+=' ';i++;
+      }
+      continue;
+    }
+    out+=ch;i++;
+  }
+  return out;
+}
+
+function idsAl(expr){
+  const out=new Set();
+  const re=/(^|[^A-Za-z0-9_$])([A-Za-z_$][A-Za-z0-9_$]*)/g;
+  let m;
+  while((m=re.exec(expr))!==null){
+    const id=m[2];
+    if(!['var','let','const','function','return','if','else','for','while','do','new','this','true','false','null','undefined','typeof','void','delete','in','of','instanceof','try','catch','finally','throw','switch','case','break','continue','default','class','extends','super','yield','await','async','static','get','set'].includes(id)){
+      out.add(id);
+    }
+  }
+  return [...out];
+}
+
+function sourceBul(clean){
+  for(const s of SOURCES){
+    if(s.rx.test(clean))return s.ad;
+  }
+  return null;
+}
+function sinkBul(clean){
+  for(const s of SINKS){
+    const m=clean.match(s.rx);
+    if(m)return {ad:s.ad,exact:m[0]};
+  }
+  return null;
+}
+
+function atamaBul(clean){
+  const m=clean.match(/^\s*(?:(?:var|let|const)\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:=|\+=)(?!=)(.*)$/);
+  if(!m)return null;
+  return {lhs:m[1], rhs:m[2]};
+}
+
+function analizEt(){
+  const kod=$('gir').value;
+  const D=$('sonuc');
+  if(!kod.trim()){D.innerHTML='<div class="kart v">Kod boş.</div>';return;}
+
+  const satirlar=kod.split('\n');
+  const tainted=new Map();
+  const sourceHits=[];
+  const sinkHits=[];
+  const flows=[];
+  const lineInfo=satirlar.map(()=>({src:null,sink:null,both:false,flow:false}));
+
+  satirlar.forEach((line, idx)=>{
+    const clean=stripCommentsAndStrings(line);
+    const lineNum=idx+1;
+
+    const srcAd=sourceBul(clean);
+    if(srcAd)sourceHits.push({line:lineNum,ad:srcAd});
+
+    const atama=atamaBul(clean);
+    if(atama){
+      const rhs=atama.rhs;
+      const rhsSrc=sourceBul(rhs);
+      const rhsIds=idsAl(rhs);
+      const tIds=rhsIds.filter(id=>tainted.has(id));
+
+      if(rhsSrc){
+        tainted.set(atama.lhs,{sources:[rhsSrc],line:lineNum});
+        flows.push({from:rhsSrc,via:atama.lhs,to:null,line:lineNum});
+        lineInfo[idx].src=rhsSrc;
+      } else if(tIds.length){
+        const srcs=new Set();
+        tIds.forEach(id=>tainted.get(id).sources.forEach(s=>srcs.add(s)));
+        tainted.set(atama.lhs,{sources:[...srcs],line:lineNum});
+        flows.push({from:[...srcs].join(','),via:atama.lhs,to:null,line:lineNum});
+        lineInfo[idx].flow=true;
+      }
+    }
+
+    const sink=sinkBul(clean);
+    if(sink){
+      const rhs=' '+clean;
+      const rhsSrc=sourceBul(clean);
+      const rhsIds=idsAl(clean);
+      const tIds=rhsIds.filter(id=>tainted.has(id));
+      const isTainted=!!rhsSrc || tIds.length>0;
+      sinkHits.push({line:lineNum,ad:sink.ad,tainted:isTainted});
+      lineInfo[idx].sink=sink.ad;
+      if(isTainted){
+        const sourcesFromVar=tIds.length?[...new Set(tIds.flatMap(id=>tainted.get(id).sources))].join(','):null;
+        flows.push({from:rhsSrc||sourcesFromVar||'?',via:null,to:sink.ad,line:lineNum});
+      }
+    }
+
+    if(lineInfo[idx].src && lineInfo[idx].sink)lineInfo[idx].both=true;
+  });
+
+  let skor=0;
+  if(sinkHits.some(s=>s.tainted))skor+=5;
+  if(sourceHits.length)skor+=1;
+  if(flows.length>=3)skor+=1;
+  const seviye=skor>=5?'yuksek':skor>=2?'orta':'dusuk';
+
+  D.innerHTML='';
+  function K(bas,html){const k=document.createElement('div');k.className='kart';k.innerHTML='<div class="bas">'+bas+'</div>'+html;D.appendChild(k);}
+
+  K('Risk',
+    '<div class="uyari '+seviye+'">'+
+      (seviye==='yuksek'?'YUKSEK RISK':seviye==='orta'?'ORTA RISK':'DUSUK RISK')+
+      ' ('+skor+' puan)'+
+      (sinkHits.some(s=>s.tainted)?'<br>Tainted veri bir sink\'e ulasiyor.':'')+
+    '</div>'+
+    '<div class="satir"><span>Source</span><span>'+sourceHits.length+'</span></div>'+
+    '<div class="satir"><span>Sink</span><span>'+sinkHits.length+'</span></div>'+
+    '<div class="satir"><span>Tainted sink</span><span>'+sinkHits.filter(s=>s.tainted).length+'</span></div>'+
+    '<div class="satir"><span>Tainted degisken</span><span>'+tainted.size+'</span></div>'
+  );
+
+  let kodHtml='<div class="kod">';
+  satirlar.forEach((ln,i)=>{
+    const info=lineInfo[i];
+    let cls='ln';
+    if(info.both)cls+=' both';
+    else if(info.src)cls+=' src';
+    else if(info.sink)cls+=' sink';
+    else if(info.flow)cls+=' flow';
+    kodHtml+='<div class="'+cls+'"><span class="no">'+(i+1)+'</span><span class="tx">'+ln.replace(/</g,'&lt;')+'</span></div>';
+  });
+  kodHtml+='</div>';
+  K('Kod Gorunumu',kodHtml);
+
+  if(sourceHits.length){
+    let h='';
+    sourceHits.forEach(s=>{h+='<div class="satir"><span>Satir '+s.line+'</span><span>'+s.ad+'</span></div>';});
+    K('Source Bulgulari',h);
+  }
+  if(sinkHits.length){
+    let h='';
+    sinkHits.forEach(s=>{
+      h+='<div class="satir"><span>Satir '+s.line+'</span><span>'+s.ad+
+      (s.tainted?' <span style="color:#f44">[TAINTED]</span>':' <span style="color:#7f7">[temiz]</span>')+'</span></div>';
+    });
+    K('Sink Bulgulari',h);
+  }
+  if(flows.length){
+    let h='';
+    flows.forEach(f=>{
+      let s='<div class="akis">';
+      s+='<span class="adim src">'+f.from.replace(/</g,'&lt;')+'</span>';
+      if(f.via)s+='<span class="ok"> → </span><span class="adim var">'+f.via+'</span>';
+      if(f.to)s+='<span class="ok"> → </span><span class="adim sink">'+f.to+'</span>';
+      s+=' <span class="v">(satir '+f.line+')</span></div>';
+      h+=s;
+    });
+    K('Taint Akislari',h);
+  }
+
+  K('Sinirlar',
+    '<div class="v">Bu arac tam AST degil; token bazli pragmatik bir yaklasim. '+
+    'Yakalanmayanlar: fonksiyonlar arasi akis, closure degiskenleri, dinamik string birlestirme '+
+    '(ornek: parca parca olusturulan payload), prototype uzerinden dolayli cagrilar. '+
+    'Yakalananlar: dogrudan atama zinciri, template literal icindeki ${expr}, yaygin source ve sink kaliblari.</div>'
+  );
+}
+
+$('analiz').onclick=analizEt;
+$('temizle').onclick=()=>{$('gir').value='';$('sonuc').innerHTML='';};
+$('ornek1').onclick=()=>{
+  $('gir').value='var x = location.hash;\nvar y = decodeURIComponent(x);\nvar el = document.getElementById("out");\nel.innerHTML = y;';
+  analizEt();
+};
+$('ornek2').onclick=()=>{
+  $('gir').value='addEventListener("message", function(e){\n  var code = e.data;\n  eval(code);\n});';
+  analizEt();
+};
+$('ornek3').onclick=()=>{
+  $('gir').value='const p = new URLSearchParams(location.search);\nconst q = p.get("q");\ndocument.write("<h1>" + q + "</h1>");';
+  analizEt();
+};
+</script>
+</body>
+</html>
