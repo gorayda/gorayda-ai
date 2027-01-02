@@ -1,6 +1,7 @@
 // Yaklasik cephe hatlari [boylam, enlem]. Elle cizildi, harita olcegi icindir
 (function(){
-var A=[
+// her savas: dugme adi, [yil, boylam, enlem, olcek, baslik, hatlar]
+var IKI=[
 ['Haziran 1941: saldırı başlıyor',[[[21.1,55.3],[22.8,54.4],[23.2,52.1],[24,50.4],[22.8,49.5],[22.2,48.4]],[[26.6,48.2],[28.2,45.5],[29.7,45.2]]]],
 ['Aralık 1941: Moskova önleri',[[[28.7,60],[31.5,59.9],[31.3,58.5],[33.5,57],[34.5,56.8],[37,56.4],[37.2,55.9],[37.4,55],[37.9,54],[37,52],[36.8,50],[38.5,48.5],[38.9,47.2]]]],
 ['Kasım 1942: en ileri hat, Stalingrad',[[[30.3,59.9],[31.5,57.5],[34.3,56.3],[35.5,54.5],[36.8,53],[39,52],[39.5,50],[43,49.5],[44.5,48.7],[44.6,46.5],[44.7,43.5],[43.5,43.3],[40,43.8],[37.8,44.7]]]],
@@ -8,17 +9,38 @@ var A=[
 ['Haziran 1944: Bagration öncesi',[[[28.2,59.4],[28.5,57],[29.5,55.5],[31,54.5],[30,52.5],[25.5,51.7],[25,49],[26.3,48],[27.5,47.2],[30.4,46.2]]]],
 ['Ocak 1945: iki cephe',[[[21.1,56],[22.5,54.5],[21.5,53],[21.1,52.2],[21.5,50.5],[20,48.5],[19,47.5],[17.5,46.3],[18,45]],[[4,51.8],[6,51.8],[6.2,50.8],[6.3,49.8],[7.8,49],[7.6,47.6]]]],
 ['Mayıs 1945: savaşın sonu',[[[12.5,54.3],[11.5,53.5],[12.5,51.8],[13,51.3],[12.5,50.2],[14,49.5],[15,48],[15.5,46.6]]]]];
-var $=function(i){return document.getElementById(i)}, k=-1;
-var d=document.createElement('button');d.textContent='⚔ Cephe (1941-45)';
-$('tbil').parentNode.insertBefore(d,$('tbil'));
-var m=document.createElement('div');$('tbil').parentNode.appendChild(m);
-d.onclick=function(){
-  k=(k+1)%A.length;window.CEPHE=A[k][1];
-  $('tgir').value=k<1?1941:[1941,1941,1942,1943,1944,1945,1945][k];$('tgit').click();
-  m.textContent='⚔ '+A[k][0]+' (yaklaşık) · tekrar bas: sonraki';
-  // cephe bolgesine don
-  p.rotate([-28,-52]).scale(Math.max(p.scale(),900));
-};
-function sil(e){if(e&&!e.isTrusted)return;window.CEPHE=null;k=-1;m.textContent=''}
-['tgit','tkap','toyna'].forEach(function(i){$(i).addEventListener('click',sil)});$('tkay').addEventListener('change',sil);
+var S=[
+['⚔ II. Dünya',IKI.map(function(x,i){return [[1941,1941,1942,1943,1944,1945,1945][i],28,52,900,x[0],x[1]]})],
+['⚔ I. Dünya',[
+[1914,4,49,2800,'Eylül 1914: Marne, Alman ilerleyişi durdu',[[[2.4,49.1],[3,48.9],[3.7,48.75],[4.6,48.7],[5.2,49],[6,48.9]]]],
+[1915,4,49.5,2800,'1915: Batıda siper hattı',[[[2.75,51.13],[2.9,50.85],[2.8,50.3],[2.8,49.7],[3,49.45],[4,49.3],[5,49.2],[5.4,49.25],[5.55,48.88],[6,48.9],[7,48.3],[7.3,47.45]]]],
+[1915,26,53,1500,'1915 sonu: Doğu cephesi',[[[23.6,56.9],[26.5,55.8],[26.3,53.6],[26.1,52.1],[25.4,50.6],[25.9,48.5]]]],
+[1918,31,53,1100,'Mart 1918: Brest-Litovsk sırasında doğu',[[[28.2,59.4],[29.5,56.5],[31,54],[34,51.5],[38,49.8],[39.7,47.2]]]],
+[1918,4,49.5,2800,'Temmuz 1918: son Alman saldırısının sınırı',[[[2.75,51.13],[2.9,50.85],[2.7,50.4],[2.45,49.85],[2.6,49.6],[3.1,49.4],[3.4,49.05],[4,49.1],[5,49.2],[5.4,49.2],[6,48.9],[7.3,47.45]]]],
+[1918,4.5,49.5,2800,'Kasım 1918: ateşkes hattı',[[[3.6,51.3],[3.9,50.45],[4.4,50.1],[4.7,49.75],[5.3,49.5],[6,49.1],[7,48.3],[7.3,47.45]]]]]],
+['🐎 Napolyon',[
+[1812,31,55,1700,'1812 yaz: Moskova\'ya yürüyüş',[[[23.9,54.9],[25.3,54.7],[28.8,55.2],[30.2,55.2],[32,54.8],[35.8,55.5],[37.6,55.75]]]],
+[1812,31,55,1700,'1812 güz ve kış: geri çekiliş',[[[37.6,55.75],[36.6,55],[35.9,55],[34.3,55.2],[32,54.8],[30.4,54.5],[28.5,54.3],[26.8,54.4],[25.3,54.7],[23.9,54.9]]]]]],
+['⚔ Kore',[
+[1950,127.5,38,3000,'Eylül 1950: Pusan çemberi',[[[128.4,35.1],[128.4,35.9],[128.5,36.1],[129.4,36.1]]]],
+[1950,127.5,39,3000,'Kasım 1950: BM güçlerinin en ileri hattı',[[[125.2,39.6],[126,40.3],[127,40.8],[128.3,41.4],[129.7,40.8]]]],
+[1951,127.5,37.5,3000,'Ocak 1951: Seul yeniden düştü',[[[126.4,37],[127.3,37.1],[128.2,37.2],[128.9,37.4]]]],
+[1953,127.5,38,3000,'1953: ateşkes hattı',[[[126.2,37.8],[126.7,37.95],[127.1,38.3],[127.5,38.3],[128,38.3],[128.4,38.6]]]]]]];
+var $=function(i){return document.getElementById(i)}, savas=-1, k=-1;
+var kutu=document.createElement('div'), m=document.createElement('div');
+$('tbil').parentNode.insertBefore(kutu,$('tbil'));$('tbil').parentNode.appendChild(m);
+S.forEach(function(w,n){
+  var d=document.createElement('button');d.textContent=w[0];kutu.appendChild(d);
+  d.onclick=function(){
+    k=savas===n?(k+1)%w[1].length:0;savas=n;var a=w[1][k];
+    $('tgir').value=a[0];$('tgit').click();
+    savas=n;window.CEPHE=a[5];
+    p.rotate([-a[1],-a[2]]).scale(a[3]);
+    m.textContent=w[0]+' '+(k+1)+'/'+w[1].length+' · '+a[4]+' (yaklaşık)';
+  };
+});
+var ic=false;
+function sil(){window.CEPHE=null;m.textContent=''}
+['tgit','tkap','toyna'].forEach(function(i){$(i).addEventListener('click',function(e){if(e.isTrusted){sil();savas=-1}})});
+$('tkay').addEventListener('change',function(){sil();savas=-1});
 })();
