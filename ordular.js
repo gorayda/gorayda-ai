@@ -1,5 +1,12 @@
 // Komutanlar ve yaklasik yerleri: [boylam, enlem, ad, taraf]. Anahtar: dugme adi + asama
 window.ORDU={
+'⚔ ABD İç Savaşı':[
+[[-77.9,38.6,'Stonewall Jackson',0],[-77.6,38.3,'Beauregard',0],[-77,39.2,'McDowell',1]],
+[[-79.2,38.2,'Stonewall Jackson',0],[-77.8,37.4,'Robert E. Lee',0],[-76.5,37.2,'McClellan',1],[-88.4,34.4,'A. S. Johnston',0],[-88.3,35.6,'Ulysses Grant',1]],
+[[-77.9,38.1,'Robert E. Lee',0],[-78.4,38.5,'Stonewall Jackson',0],[-77.2,38.6,'Hooker',1],[-90.5,33.2,'Pemberton',0],[-90.5,34.5,'Ulysses Grant',1]],
+[[-77.9,39.5,'Robert E. Lee',0],[-76.6,40.1,'Meade',1],[-90.6,31.9,'Pemberton',0],[-90.2,32.9,'Ulysses Grant',1]],
+[[-78,37.6,'Robert E. Lee',0],[-77.2,38.6,'Ulysses Grant',1],[-84.6,34,'J. Johnston',0],[-85.4,35,'Sherman',1]],
+[[-79.2,37,'Robert E. Lee',0],[-77.9,37.6,'Ulysses Grant',1],[-79.8,35,'J. Johnston',0],[-78.2,35.8,'Sherman',1]]],
 '⚔ II. Dünya':[
 [[21,55.6,'Leeb',0],[22,52.8,'Bock',0],[23,50,'Rundstedt',0],[25.5,55.6,'F. Kuznetsov',1],[27,53.5,'Pavlov',1],[27,50.3,'Kirponos',1]],
 [[29.8,58.7,'Leeb',0],[34,55.3,'Bock',0],[35.5,48.5,'Reichenau',0],[39,56.5,'Jukov',1],[41,49,'Timoşenko',1]],
