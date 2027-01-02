@@ -46,6 +46,17 @@
       g.beginPath();yol({type:'LineString',coordinates:l});g.strokeStyle='#fff';g.lineWidth=6;g.stroke();
       g.strokeStyle='#f00';g.lineWidth=3;g.setLineDash([8,5]);g.stroke();g.setLineDash([]);
     });
+    // ordular: kucuk nokta kumesi, ustunde komutan
+    var adlar=[];
+    ((window.CEPHE&&window.ORDULAR)||[]).forEach(function(o){
+      if(d3.geoDistance([o[0],o[1]],mer)>1.5)return;
+      var q=p([o[0],o[1]]), renk=o[3]?'#4cf':'#fd0';
+      [[0,0],[-7,3],[7,3],[-4,9],[4,9]].forEach(function(n){g.beginPath();g.arc(q[0]+n[0],q[1]+n[1],2.8,0,7);g.fillStyle=renk;g.fill()});
+      var w=g.measureText(o[2]).width/2, y=q[1]-8;
+      for(var i=0;i<6&&adlar.some(function(a){return Math.abs(a[0]-q[0])<a[2]+w&&Math.abs(a[1]-y)<12});i++)y-=12;
+      adlar.push([q[0],y,w]);g.fillStyle=renk;g.fillText(o[2],q[0],y);
+    });
+    g.fillStyle='#fff';
     noktalar=[];
     (window.OLAYLAR||[]).forEach(function(o){
       var tol=secili>=1700?3:secili>=0?25:100;

@@ -45,7 +45,7 @@ S.forEach(function(w,n){
   d.onclick=function(){
     k=savas===n?(k+1)%w[1].length:0;savas=n;var a=w[1][k];
     $('tgir').value=a[0];$('tgit').click();
-    savas=n;window.CEPHE=a[5];
+    savas=n;window.CEPHE=a[5];window.ORDULAR=((window.ORDU||{})[w[0]]||[])[k];
     p.rotate([-a[1],-a[2]]).scale(a[3]);
     m.textContent=w[0]+' '+(k+1)+'/'+w[1].length+' · '+a[4]+' (yaklaşık)';
   };
