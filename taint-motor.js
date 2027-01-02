@@ -165,12 +165,25 @@ if(typeof document!=='undefined'){
     let h;
     try{
       const r=taintTara(document.getElementById('gir').value+(window.EK||''));
-      h=r.bulgu.map(b=>'<div class="uyari yuksek">Satir '+b.line+': '+e(b.src)+' → '+e(b.ad)+'<br>Oneri: '+(/HTML|srcdoc/.test(b.ad)?'textContent kullan ya da DOMPurify.sanitize ile temizle':/eval|Function|set(Timeout|Interval)/.test(b.ad)?'metni kod olarak calistirma, JSON.parse kullan':/write/.test(b.ad)?'document.write yerine textContent kullan':'adresi izinli listeyle kontrol et')+'</div>').join('')
-        ||'<div class="uyari dusuk">Akis bulunamadi (guvenli demek degil)</div>';
+      h=(()=>{
+        const kart=(b,i)=>'<div class="kart"><div class="bas">'+b+'</div>'+i+'</div>';
+        const cip=(t,c)=>'<span class="cip '+c+'">'+e(t)+'</span>';
+        const yollar=b=>b.src.split(' | ').map(y=>y.split(' → '));
+        const kay=[...new Set(r.bulgu.flatMap(b=>yollar(b).map(y=>y[0])))];
+        const satir=document.getElementById('gir').value.split('\n');
+        const kod=satir.map((s,i)=>'<div class="tsatir '+(r.bulgu.some(b=>b.line===i+1)?'hedef':kay.some(k=>s.includes(k))?'kaynak':'')+'"><b>'+(i+1)+'</b>'+e(s)+'</div>').join('');
+        const oneri=b=>/HTML|srcdoc/.test(b.ad)?'textContent kullan ya da DOMPurify.sanitize ile temizle':/eval|Function|set(Timeout|Interval)/.test(b.ad)?'metni kod olarak calistirma, JSON.parse kullan':/write/.test(b.ad)?'document.write yerine textContent kullan':'adresi izinli listeyle kontrol et';
+        return kart('Kod Gorunumu','<div style="overflow-x:auto">'+kod+'</div>')+
+          (r.bulgu.length?
+            kart('Kaynak Bulgulari',kay.map(k=>cip(k,'kaynak')).join(''))+
+            kart('Sink Bulgulari',r.bulgu.map(b=>'<div>Satir '+b.line+': '+cip(b.ad,'hedef')+'</div>').join(''))+
+            kart('Taint Akislari',r.bulgu.map(b=>yollar(b).map(y=>'<div class="akis">'+y.map((a,i)=>cip(a,i?'':'kaynak')).join(' → ')+' → '+cip(b.ad,'hedef')+' (satir '+b.line+')</div>').join('')+'<div>Oneri: '+oneri(b)+'</div>').join(''))
+          :kart('Sonuc','Akis bulunamadi (guvenli demek degil)'));
+      })();
       if(r.guven.length)h+='<div class="uyari orta">'+e(r.guven.join(', '))+': adina guvenildi, ici gorulmedi</div>';
       if(r.kesildi)h+='<div class="uyari orta">Kod cok buyuk, analiz yarim</div>';
     }catch(x){h='<div class="uyari orta">Ayristirma hatasi: '+e(x.message)+'</div>'}
-    D.innerHTML='<div class="kart">'+h+'<div class="v">Sinirlar: prototype, this, call/apply, eval icindeki kod tam izlenmez. Yanlis alarm verebilir.</div></div>';
+    D.innerHTML=h+'<div class="kart"><div class="bas">Sinirlar</div><div class="v"> prototype, this, call/apply, eval icindeki kod tam izlenmez. Yanlis alarm verebilir.</div></div>';
   };
   document.getElementById('analiz').onclick=window.analizEt;
   const dz=document.getElementById('ekdosya'), t=document.getElementById('temizle'), eski=t.onclick;

@@ -1,5 +1,5 @@
-const C='gorayda-v2.70';
-const ON=['./','app2.js','blue.html','araclar.html','rontgen.html','tema.js','pwa.js','dunya.html','sir-tarayici.html','jwt-hash.html','steganografi.html','log-avcisi.html','saha-notu.html','yakinimda.html','uzay-hava.html','katmanlar.html','brifing.html','dosya-analiz.html','eposta-analiz.html','ikili-analiz.html','redos-simulator.html','taint-analiz.html','sihir.html','tarif.html','taint-motor.js','acorn.js','redos-buyut.js','redos-saldiri.js','ikili-dosya.js','ikili-alan.js','ikili-ek.js','ikili-agac.js'];
+const C='gorayda-v2.71';
+const ON=['./','app2.js','blue.html','araclar.html','rontgen.html','tema.js','pwa.js','dunya.html','sir-tarayici.html','jwt-hash.html','steganografi.html','log-avcisi.html','saha-notu.html','yakinimda.html','uzay-hava.html','katmanlar.html','brifing.html','dosya-analiz.html','eposta-analiz.html','ikili-analiz.html','redos-simulator.html','taint-analiz.html','sihir.html','tarif.html','taint-motor.js','kirmizi.css','acorn.js','redos-buyut.js','redos-saldiri.js','ikili-dosya.js','ikili-alan.js','ikili-ek.js','ikili-agac.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(ON.map(u=>c.add(u).catch(()=>{})))));});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const ks=await caches.keys();
