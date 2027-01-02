@@ -37,12 +37,14 @@ var S=[
 [1877,25.5,43,3000,'1877: Tuna geçişi, Plevne ve Şipka',[[[25.35,43.6],[24.6,43.4]],[[25.35,43.6],[25.3,42.7]]]],
 [1878,26.5,42,3000,'1878: Ayastefanos\'a ilerleyiş',[[[25.3,42.7],[24.75,42.15],[26.55,41.68],[28.8,40.97]]]],
 [1877,42.5,40.3,2800,'1877-78: Kafkas cephesi, Kars ve Erzurum',[[[43.85,40.8],[43.1,40.6],[41.3,39.9]]]]]]];
+window.SAVASLAR=S;
 var $=function(i){return document.getElementById(i)}, savas=-1, k=-1;
 var kutu=document.createElement('div'), m=document.createElement('div');
 $('tbil').parentNode.insertBefore(kutu,$('tbil'));$('tbil').parentNode.appendChild(m);
 S.forEach(function(w,n){
   var d=document.createElement('button');d.textContent=w[0];kutu.appendChild(d);
   d.onclick=function(){
+    window.SAVAS=w[0];if(window.canlandirDur)window.canlandirDur();
     k=savas===n?(k+1)%w[1].length:0;savas=n;var a=w[1][k];
     $('tgir').value=a[0];$('tgit').click();
     savas=n;window.CEPHE=a[5];window.ORDULAR=((window.ORDU||{})[w[0]]||[])[k];
