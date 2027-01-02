@@ -41,6 +41,11 @@
       if(dolu.some(function(d){return Math.abs(d[0]-q[0])<d[2]+w&&Math.abs(d[1]-q[1])<13}))return;
       dolu.push([q[0],q[1],w]);g.fillText(m,q[0],q[1]);
     });
+    // cephe hatti
+    (window.CEPHE||[]).forEach(function(l){
+      g.beginPath();yol({type:'LineString',coordinates:l});g.strokeStyle='#fff';g.lineWidth=6;g.stroke();
+      g.strokeStyle='#f00';g.lineWidth=3;g.setLineDash([8,5]);g.stroke();g.setLineDash([]);
+    });
     noktalar=[];
     (window.OLAYLAR||[]).forEach(function(o){
       var tol=secili>=1700?3:secili>=0?25:100;
