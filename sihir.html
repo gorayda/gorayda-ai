@@ -44,11 +44,38 @@ async function ac(b,tur){
   for(;;){const {done,value}=await r.read();if(done)break;l.push(value);if((n+=value.length)>1e6){r.cancel();break}}
   return new Uint8Array(await new Blob(l).arrayBuffer());
 }
+// anahtari bilinmeyen Vigenere: her sutun icin en olasi kaydirma
+function vigenere(s){
+  const h=(s.toLowerCase().match(/[a-z]/g)||[]).map(c=>c.charCodeAt(0)-97);
+  if(h.length<60)return [];
+  return Object.values(DIL).map(f=>{
+    const lg=f.map(x=>Math.log(x/100));let en=null;
+    for(let n=2;n<=Math.min(20,h.length/12|0);n++){
+      let anahtar=[],top=0;
+      for(let k=0;k<n;k++){let iyi=-1e9,sec=0;for(let a=0;a<26;a++){let t=0;for(let i=k;i<h.length;i+=n)t+=lg[(h[i]-a+26)%26];if(t>iyi){iyi=t;sec=a}}anahtar.push(sec);top+=iyi}
+      const p=top-n*4;if(!en||p>en.p)en={p,anahtar};
+    }
+    let i=0;const a=en.anahtar;
+    return {ad:'vigenere '+a.map(x=>String.fromCharCode(97+x)).join(''),b:harf(s,x=>(x-a[i++%a.length]+26)%26)};
+  });
+}
+// tekrarli XOR anahtari
+function xorKir(b){
+  if(b.length<40)return null;
+  const deger=c=>c===32?3:c>=97&&c<=122?Math.log(DIL.en[c-97]+1):c>=65&&c<=90?1:c===10||c>32&&c<127?.2:-8;
+  let en=null;
+  for(let n=2;n<=Math.min(16,b.length/10|0);n++){
+    const an=[];let top=0;
+    for(let k=0;k<n;k++){let iyi=-1e9,sec=0;for(let a=0;a<256;a++){let t=0;for(let i=k;i<b.length;i+=n)t+=deger(b[i]^a);if(t>iyi){iyi=t;sec=a}}an.push(sec);top+=iyi}
+    const p=top-n*6;if(!en||p>en.p)en={p,an};
+  }
+  return en&&{ad:'xor anahtar '+JSON.stringify(latin(en.an)),b:b.map((c,i)=>c^en.an[i%en.an.length])};
+}
 async function sihir(girdi){
   let on=[{b:enc.encode(girdi),yol:[]}];const gor=new Set([girdi]),son=[];
   for(let kat=0;kat<5&&on.length;kat++){
     const yeni=[];
-    const ekle=(x,ad,b)=>{if(!b||!b.length)return;const k=latin(b);if(gor.has(k))return;gor.add(k);const a={b,yol:[...x.yol,ad],...puan(b)};a.p-=a.yol.length*3;yeni.push(a)};
+    const ekle=(x,ad,b)=>{if(!b||!b.length)return;const k=latin(b);if(gor.has(k))return;gor.add(k);const a={b,yol:[...x.yol,ad],...puan(b)};a.p-=a.yol.length*3;if(/^(sezar|atbash|rot47|ters)/.test(ad))a.p-=10;else if(/^(base|hex)/.test(ad)&&yazi(b)!==null&&/^[\x20-\x7e\s]+$/.test(yazi(b)))a.p+=12;if(/^(base|hex)/.test(ad)&&/^(sezar|atbash|rot47)/.test(x.yol.at(-1)||''))a.p-=8;yeni.push(a)};
     for(const x of on){
       if(x.b[0]===31&&x.b[1]===139)try{ekle(x,'gzip',await ac(x.b,'gzip'))}catch(e){}
       if(x.b[0]===120)try{ekle(x,'zlib',await ac(x.b,'deflate'))}catch(e){}
@@ -57,7 +84,8 @@ async function sihir(girdi){
       const dondu=x.yol.some(a=>/sezar|atbash|rot47/.test(a));
       if(s!==null)for(const ad in OP){if(dondu&&/sezar|atbash|rot47/.test(ad))continue;try{ekle(x,ad,OP[ad](s))}catch(e){}}
       // tek bayt XOR: sadece ikili veride
-      if(x.b.length>7&&x.yol.length&&puan(x.b).p<60){let en=null;for(let k=1;k<256;k++){const b=x.b.map(c=>c^k),p=puan(b).p;if(!en||p>en.p)en={k,b,p}}ekle(x,'xor '+en.k,en.b)}
+      if(x.b.length>7&&x.yol.length&&puan(x.b).p<60){let en=null;for(let k=1;k<256;k++){const b=x.b.map(c=>c^k),p=puan(b).p;if(!en||p>en.p)en={k,b,p}}ekle(x,'xor '+en.k,en.b);const t=xorKir(x.b);if(t)ekle(x,t.ad,t.b)}
+      if(s!==null&&kat<3&&!dondu&&!x.yol.some(a=>/vigenere/.test(a))&&/^[\s\S]{60,4000}$/.test(s)&&puan(x.b).p<90)vigenere(s).forEach(v=>ekle(x,v.ad,v.b));
     }
     yeni.sort((a,b)=>b.p-a.p);son.push(...yeni.slice(0,20));
     // umut veren kodlamalar puani dusuk olsa da kalsin
@@ -73,7 +101,11 @@ $('t').onclick=async()=>{
   const r13=latin(harf(M,x=>(x+13)%26));
   const gz=new Uint8Array(await new Response(new Blob([M]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
   const L={'base64 x3':b(b(b(M))),'hex + base64':b(h(M)),'rot13 + base64 + url':encodeURIComponent(b(r13)+'=='),'gzip + base64':b(latin(gz)),'xor + hex':h(latin(enc.encode(M).map(c=>c^90))),'ters + base64 + hex':h(b([...M].reverse().join(''))),'mors':'.... . .-.. .-.. --- / .-- --- .-. .-.. -..'};
-  let n=0,o='';for(const ad in L){const r=await sihir(L[ad]),ok=!!r[0]&&yazi(r[0].b)===(ad==='mors'?'hello world':M);n+=ok;o+=(ok?'OK    ':'KALDI ')+ad+'\n'}
+  const U='the quick answer is that we keep the secret password inside the old wooden box and nobody in the world should open it before the morning comes';
+  const vig=(()=>{let i=0;return latin(harf(U,x=>(x+'limon'.charCodeAt(i++%5)-97)%26))})();
+  const xr=latin(enc.encode(U).map((c,i)=>c^'kedi'.charCodeAt(i%4)));
+  Object.assign(L,{vigenere:vig,'vigenere + base64':b(vig),'tekrarli xor + base64':b(xr),'tekrarli xor + hex':h(xr)});
+  let n=0,o='';for(const ad in L){const r=await sihir(L[ad]),ok=!!r[0]&&yazi(r[0].b)===(ad==='mors'?'hello world':/vigenere|tekrarli/.test(ad)?U:M);n+=ok;o+=(ok?'OK    ':'KALDI ')+ad+'\n'}
   $('o').textContent=o+'SONUC SIHIR: '+n+'/'+Object.keys(L).length;
 };
 </script>

@@ -1,4 +1,12 @@
 function exifOku(d){
+  const ic=(o,m)=>[...m].every((c,i)=>d[o+i]===c.charCodeAt(0));
+  const v=new DataView(d.buffer,d.byteOffset,d.length);
+  const png=d.length>8&&ic(1,'PNG'), webp=d.length>12&&ic(0,'RIFF')&&ic(8,'WEBP');
+  if(png||webp)for(let i=png?8:12;i+8<=d.length;){
+    const n=v.getUint32(png?i:i+4,webp);
+    if(ic(png?i+4:i,png?'eXIf':'EXIF')){try{return tiff(d.subarray(i+8+(ic(i+8,'Exif')?6:0),i+8+n))}catch(x){return {hata:'EXIF bozuk'}}}
+    i+=png?n+12:n+8+(n&1);
+  }
   if(d[0]!==0xFF||d[1]!==0xD8)return null;
   for(let i=2;i+4<=d.length&&d[i]===0xFF&&d[i+1]!==0xDA;){
     const n=d[i+2]*256+d[i+3];
@@ -37,7 +45,7 @@ function exifSil(d){
 }
 function uzantiUyari(ad,d){
   const u=(ad.split('.').pop()||'').toLowerCase();
-  const tur=[['jpg jpeg',[0xFF,0xD8,0xFF]],['png',[0x89,0x50,0x4E,0x47]],['gif',[0x47,0x49,0x46,0x38]],['pdf',[0x25,0x50,0x44,0x46]],['zip docx xlsx pptx apk jar',[0x50,0x4B]]];
+  const tur=[['jpg jpeg',[0xFF,0xD8,0xFF]],['png',[0x89,0x50,0x4E,0x47]],['gif',[0x47,0x49,0x46,0x38]],['pdf',[0x25,0x50,0x44,0x46]],['zip docx xlsx pptx apk jar',[0x50,0x4B]],['exe dll',[0x4D,0x5A]],['gz tgz',[0x1F,0x8B]],['rar',[0x52,0x61,0x72,0x21]],['7z',[0x37,0x7A,0xBC,0xAF]],['so elf',[0x7F,0x45,0x4C,0x46]],['bmp',[0x42,0x4D]],['webp wav avi',[0x52,0x49,0x46,0x46]]];
   const gercek=tur.find(x=>x[1].every((b,i)=>d[i]===b));
   const beklenen=tur.find(x=>x[0].split(' ').includes(u));
   if(beklenen&&beklenen!==gercek)return 'Uyarı: uzantı .'+u+' ama içerik '+(gercek?gercek[0].split(' ')[0].toUpperCase():'farklı');

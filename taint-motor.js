@@ -13,6 +13,18 @@ function taintTara(kod){
     }
     for(const k in n)if(k!=='loc')buda(n[k]);
   })(ast);
+  const sabitler=new Map(), betik=new Set();
+  (function tara(n){
+    if(Array.isArray(n))return n.forEach(tara);
+    if(!n||typeof n.type!=='string')return;
+    if(n.type==='VariableDeclaration')n.declarations.forEach(d=>{
+      const i=d.init;if(!i||!d.id.name)return;
+      const birles=x=>x.type==='Literal'?String(x.value):x.type==='BinaryExpression'&&x.operator==='+'&&birles(x.left)!==null&&birles(x.right)!==null?birles(x.left)+birles(x.right):null;
+      if(n.kind==='const'&&birles(i)!==null)sabitler.set(d.id.name,birles(i));
+      if(i.type==='CallExpression'&&i.callee.property&&i.callee.property.name==='createElement'&&i.arguments[0]&&i.arguments[0].value==='script')betik.add(d.id.name);
+    });
+    for(const k in n)if(k!=='loc')tara(n[k]);
+  })(ast);
   const guven=new Set(), bulgu=new Map(), yigin=new Set(), cagrilan=new Set(); let adim=0;
   const V=(...a)=>({t:new Set(a.flatMap(x=>x?[...x.t]:[])),f:new Set(a.flatMap(x=>x?[...x.f]:[]))});
   const S=ad=>({t:new Set([ad]),f:new Set()});
@@ -32,8 +44,8 @@ function taintTara(kod){
     else if(n.type==='ObjectPattern')n.properties.forEach(p=>yaz(p.value||p.argument,s,v));
   };
   const sabit=n=>n.type==='Literal'?String(n.value):n.type==='BinaryExpression'&&n.operator==='+'?sabit(n.left)+sabit(n.right):'?';
-  const yol=n=>n.type==='Identifier'?n.name:n.type==='MemberExpression'?yol(n.object)+'.'+(n.computed?sabit(n.property):n.property.name):n.type==='ChainExpression'?yol(n.expression):'?';
-  const sink=(n,ad,v)=>{if(v){const html=/^(innerHTML|outerHTML|srcdoc|insertAdjacentHTML|document[.]write(ln)?)$/.test(ad);v={t:new Set([...v.t].filter(x=>!(html&&x.startsWith('✓'))).map(x=>x.replace(/^✓/,''))),f:v.f}}if(v&&v.t.size)bulgu.set(n.loc.start.line+ad,{line:n.loc.start.line,ad,src:[...v.t].filter(x=>!(/^location( →|$)/.test(x)&&[...v.t].some(y=>y.startsWith('location.')))).join(' | ')})};
+  const yol=n=>n.type==='Identifier'?n.name:n.type==='MemberExpression'?yol(n.object)+'.'+(n.computed?(n.property.type==='Identifier'&&sabitler.has(n.property.name)?sabitler.get(n.property.name):sabit(n.property)):n.property.name):n.type==='ChainExpression'?yol(n.expression):'?';
+  const sink=(n,ad,v)=>{if(v){const html=/^(innerHTML|outerHTML|srcdoc|insertAdjacentHTML|document[.]write(ln)?|jQuery.*)$/.test(ad);v={t:new Set([...v.t].filter(x=>!(html&&x.startsWith('✓'))).map(x=>x.replace(/^✓/,''))),f:v.f}}if(v&&v.t.size)bulgu.set(n.loc.start.line+ad,{line:n.loc.start.line,ad,src:[...v.t].filter(x=>!(/^location( →|$)/.test(x)&&[...v.t].some(y=>y.startsWith('location.')))).join(' | ')})};
   const kapanan=new Set(), kacak=new Set(), sayi=new Map(), takma=new Map(), kok={m:new Map(),p:null,al:new Map()}, tumKapsam=[kok];
   (function dolas(n,ust,anahtar,ic){
     if(Array.isArray(n))return n.forEach(x=>dolas(x,ust,anahtar,ic));
@@ -68,6 +80,11 @@ function taintTara(kod){
   function gez(n,s){
     if(!n||++adim>300000)return V();
     switch(n.type){
+    case 'YieldExpression':{const v=gez(n.argument,s);for(let x=s;x;x=x.p)if(x.r){kat(x.r,v);break}return v}
+    case 'UnaryExpression':{gez(n.argument,s);return V()}
+    case 'BinaryExpression':if(/^([!=]==?|[<>]=?|instanceof|in)$/.test(n.operator)){gez(n.left,s);gez(n.right,s);return V()}
+      return V(gez(n.left,s),gez(n.right,s));
+    case 'ConditionalExpression':gez(n.test,s);return V(gez(n.consequent,s),gez(n.alternate,s));
     case 'Identifier':{const h=bul(s,n.name);return h?V(h):n.name==='location'?S('location'):V()}
     case 'Program':case 'BlockStatement':case 'StaticBlock':{
       const b=n.type==='Program'?s:{m:new Map(),p:s,r:s.r,al:new Map()};if(n.type!=='Program')tumKapsam.push(b);
@@ -84,6 +101,8 @@ function taintTara(kod){
       const v=gez(d.init,s);
       if(d.id.type==='Identifier'){
         koy(s,d.id.name,v);
+        if(d.init){let i=d.init;if(i.type==='CallExpression'&&i.callee.type==='MemberExpression'&&i.callee.property.name==='bind')i=i.callee.object;
+          const z=yol(i).replace(/^(window|self)\./,'');if(i.type==='MemberExpression'&&/^(eval|Function|document\.write(ln)?)$/.test(z))takma.set(d.id.name,z)}
         if(s.al&&d.init&&d.init.type==='Identifier')s.al.set(d.id.name,d.init.name);
         const o=d.init, ad=d.id.name;
         if(o&&o.type==='ObjectExpression'&&sayi.get(ad)===1&&!kacak.has(ad)&&!JSON.stringify(o).includes('ThisExpression')&&o.properties.every(p=>p.type==='Property'&&!p.computed&&p.kind==='init'))
@@ -98,18 +117,23 @@ function taintTara(kod){
       for(let i=0;i<2;i++)[n.init,n.test,n.body,n.update].forEach(x=>gez(x,s));return V();
     case 'MemberExpression':{
       const y=yol(n).replace(/^(window|self)\.(?=location|document)/,'');
-      const k=/^(location(\.(hash|search|href|pathname))?|(document\.)?location\.(hash|search|href|pathname)|document\.(URL|cookie|referrer|documentURI)|window\.name|(e|ev|event|evt|msg|message)\.data)$/;
+      const k=/^(location(\.(hash|search|href|pathname))?|(document\.)?location\.(hash|search|href|pathname)|document\.(URL|cookie|referrer|documentURI|baseURI)|history\.state|window\.name|(e|ev|event|evt|msg|message)\.data)$/;
       if(!n.computed&&n.object.type==='Identifier'){const nm=n.object.name,pr=n.property.name;let h=bul(s,nm+'.'+pr);if(!h){const kn=kanon(s,nm);if(kn!==nm)h=bul(s,kn+'.'+pr)}if(h)return V(h)}
       const v=V(gez(n.object,s),n.computed?gez(n.property,s):null);
+      if(!n.computed&&/^response(Text|XML)$/.test(n.property.name))return V(v,S('XHR.'+n.property.name));
       if(!n.computed&&n.property.name==='length')return V();
       return k.test(y)?V(v,S(y)):v}
     case 'AssignmentExpression':{
       const v=gez(n.right,s), l=n.left;
       if(l.type==='Identifier'&&n.right.type==='Identifier'&&/^(eval|Function)$/.test(n.right.name))takma.set(l.name,n.right.name);
+      if(l.type==='MemberExpression'&&l.property.name==='onmessage')v.f.forEach(f=>cagir(f,[S('message')]));
       if(l.type==='MemberExpression'){
         const y=yol(l), son=y.split('.').pop();
         if(/^(innerHTML|outerHTML|srcdoc)$/.test(son))sink(n,son,v);
         if(/(^|\.)location(\.href)?$/.test(y))sink(n,'yonlendirme',v);
+        // sabit yaziyla baslayan adres semayi degistiremez
+        if(son==='href'&&!/location/.test(y)){let x=n.right;while(x.type==='BinaryExpression')x=x.left;if(x.type!=='Literal'&&x.type!=='TemplateLiteral')sink(n,'href',v)}
+        if(son==='src'&&l.object.type==='Identifier'&&betik.has(l.object.name))sink(n,'script.src',v);
       } else if(l.name==='location')sink(n,'yonlendirme',v);
       if(l.type==='MemberExpression'&&!l.computed&&l.object.type==='Identifier'){const nm=l.object.name,pr=l.property.name,kn=kanon(s,nm);let h=bul(s,nm+'.'+pr);if(!h&&kn!==nm)h=bul(s,kn+'.'+pr);if(h){kat(h,v);return v}if(kn!==nm){koy(s,kn+'.'+pr,v);koy(s,nm,v);koy(s,kn,v);return v}}
       yaz(l,s,v);return v}
@@ -132,6 +156,19 @@ function taintTara(kod){
       if(!c.f.size&&/^(DOMPurify[.]sanitize|sanitizeHtml|filterXSS|xss|he[.](encode|escape)|_[.]escape|validator[.]escape|escapeHtml)$/.test(y))return y.startsWith('DOMPurify')||guven.add(y),{t:new Set([...V(a[0]).t].map(x=>x.startsWith('✓')?x:'✓'+x)),f:new Set()};
       if(/^(localStorage|sessionStorage)\.getItem$/.test(y))return S(y);
       if(y==='Object.assign'&&n.arguments.length>1)yaz(n.arguments[0],s,V(...a.slice(1)));
+      if(y==='open')sink(n,'open',a[0]);
+      if(/^(setImmediate|execScript|navigation\.navigate|(\$|jQuery)\.(parseHTML|globalEval))$/.test(y)||/\.createContextualFragment$/.test(y))sink(n,y,a[0]);
+      if(/^(eval|Function)\.apply$/.test(y))sink(n,y.slice(0,-6),V(...a.slice(1)));
+      if(y==='Reflect.apply'&&n.arguments[0]&&/^(eval|Function)$/.test(n.arguments[0].name))sink(n,n.arguments[0].name,V(...a.slice(2)));
+      if(/\.setAttribute$/.test(y)&&n.arguments[0]&&/^on/i.test(n.arguments[0].value))sink(n,'setAttribute(on...)',a[1]);
+      if(/^(\$|jQuery)$/.test(y)&&a[0])sink(n,'jQuery secici',a[0]);
+      {const c2=n.callee;let k=c2.object;while(k&&k.type==='CallExpression'&&k.callee.type==='MemberExpression')k=k.callee.object;
+       if(c2.type==='MemberExpression'&&k&&k.type==='CallExpression'&&/^(\$|jQuery)$/.test(k.callee.name)){
+         const m=c2.property.name;
+         if(/^(html|append|prepend|after|before|wrap|replaceWith)$/.test(m))sink(n,'jQuery.'+m,V(...a));
+         if(m==='attr'&&n.arguments[0]&&/^(href|src|srcdoc)$/.test(n.arguments[0].value))sink(n,'jQuery.attr('+n.arguments[0].value+')',a[1]);
+       }}
+      if(/\.(indexOf|lastIndexOf|includes|startsWith|endsWith|test|charCodeAt|localeCompare)$/.test(y))return V();
       if(y==='fetch')return S('fetch');
       if(/(^|\.)addEventListener$/.test(y)&&n.arguments[0]&&n.arguments[0].value==='message'&&a[1])a[1].f.forEach(f=>cagir(f,[S('message')]));
       if(c.f.size){const alici=n.callee.type==='MemberExpression'?V(gez(n.callee.object,s)):(n.type==='NewExpression'?V(c):null);return V(...[...c.f].map(f=>cagir(f,a,alici)));}
@@ -172,7 +209,7 @@ if(typeof document!=='undefined'){
         const kay=[...new Set(r.bulgu.flatMap(b=>yollar(b).map(y=>y[0])))];
         const satir=document.getElementById('gir').value.split('\n');
         const kod=satir.map((s,i)=>'<div class="tsatir '+(r.bulgu.some(b=>b.line===i+1)?'hedef':kay.some(k=>s.includes(k))?'kaynak':'')+'"><b>'+(i+1)+'</b>'+e(s)+'</div>').join('');
-        const oneri=b=>/HTML|srcdoc/.test(b.ad)?'textContent kullan ya da DOMPurify.sanitize ile temizle':/eval|Function|set(Timeout|Interval)/.test(b.ad)?'metni kod olarak calistirma, JSON.parse kullan':/write/.test(b.ad)?'document.write yerine textContent kullan':'adresi izinli listeyle kontrol et';
+        const oneri=b=>/HTML|srcdoc|jQuery[.](html|append|prepend|after|before|wrap|replaceWith)/.test(b.ad)?'textContent kullan ya da DOMPurify.sanitize ile temizle':/eval|Function|set(Timeout|Interval)/.test(b.ad)?'metni kod olarak calistirma, JSON.parse kullan':/write/.test(b.ad)?'document.write yerine textContent kullan':'adresi izinli listeyle kontrol et';
         return kart('Kod Gorunumu','<div style="overflow-x:auto">'+kod+'</div>')+
           (r.bulgu.length?
             kart('Kaynak Bulgulari',kay.map(k=>cip(k,'kaynak')).join(''))+

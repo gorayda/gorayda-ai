@@ -160,7 +160,7 @@ function parse(pat){
       if(e==='S')return {t:'negclass',src:' \t\n\r'};
       if(e==='b'||e==='B')return {t:'boundary',kind:e};
       if(/[0-9]/.test(e))return e==='0'?{t:'unsupported',why:'escape 0'}:{t:'ref',no:+e};
-      if(e==='u'||e==='x')return {t:'unsupported',why:'escape \\'+e};
+      if(e==='u'||e==='x'){const m=pat.slice(i).match(e==='x'?/^[0-9a-fA-F]{2}/:/^[0-9a-fA-F]{4}/);if(!m)return {t:'unsupported',why:'escape \\'+e};i+=m[0].length;return {t:'lit',c:String.fromCharCode(parseInt(m[0],16))}}
       if(e==='p'||e==='P')return {t:'unsupported',why:'unicode property'};
       if(e==='k')return {t:'unsupported',why:'named backreference'};
       return {t:'lit',c:e};
@@ -410,5 +410,6 @@ simule();
 <script src="acorn.js"></script>
 <script src="redos-buyut.js"></script>
 <script src="redos-saldiri.js"></script>
+<script src="redos-otomata.js"></script>
 </body>
 </html>
